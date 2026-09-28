@@ -22,7 +22,7 @@ type QuizProps = {
 
 export default function Quiz({ quizId, titre, scorePassage, questions }: QuizProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [score, setScore] = useState<number | null>(null);
+  const [result, setResult] = useState<{ score: number; correct: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,14 +36,24 @@ export default function Quiz({ quizId, titre, scorePassage, questions }: QuizPro
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ quizId, answers }),
       });
-      const result = (await response.json()) as { score?: number; error?: string };
+      const result = (await response.json()) as {
+        score?: number;
+        correct?: number;
+        total?: number;
+        error?: string;
+      };
 
-      if (!response.ok || result.score === undefined) {
+      if (
+        !response.ok ||
+        result.score === undefined ||
+        result.correct === undefined ||
+        result.total === undefined
+      ) {
         setError(result.error || "Impossible d'enregistrer votre résultat.");
         return;
       }
 
-      setScore(result.score);
+      setResult({ score: result.score, correct: result.correct, total: result.total });
     } catch {
       setError("Une erreur est survenue. Réessayez.");
     } finally {
@@ -96,9 +106,9 @@ export default function Quiz({ quizId, titre, scorePassage, questions }: QuizPro
       </button>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-      {score !== null && (
-        <p className={`mt-4 border px-4 py-3 text-sm ${score >= scorePassage ? "border-olive-200 bg-olive-50 text-olive-800" : "border-gold-200 bg-gold-50 text-ink"}`}>
-          Votre score : <strong>{score} %</strong>. {score >= scorePassage ? "Bravo, le module est réussi." : "Relisez les ressources puis retentez le quiz."}
+      {result !== null && (
+        <p className={`mt-4 border px-4 py-3 text-sm ${result.score >= scorePassage ? "border-olive-200 bg-olive-50 text-olive-800" : "border-gold-200 bg-gold-50 text-ink"}`}>
+          Votre score : <strong>{result.correct}/{result.total} bonnes réponses ({result.score} %)</strong>. {result.score >= scorePassage ? "Bravo, le module est réussi." : "Relisez les ressources puis retentez le quiz."}
         </p>
       )}
     </div>

@@ -1,0 +1,77 @@
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "../../../../lib/supabase/server";
+import ContentManager from "./ContentManager";
+
+type Lesson = {
+  id: string;
+  titre: string;
+  description: string | null;
+  contenu: string | null;
+  video_url: string | null;
+  audio_url: string | null;
+  pdf_url: string | null;
+  duree_minutes: number | null;
+  position: number;
+  is_published: boolean;
+};
+
+type Chapter = {
+  id: string;
+  titre: string;
+  description: string | null;
+  position: number;
+  lecons: Lesson[];
+};
+
+type CourseModule = {
+  id: string;
+  titre: string;
+  description: string | null;
+  chapitres: Chapter[];
+};
+
+export default async function FormateurFormationContentPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect(`/login?next=/formateur/formations/${params.id}`);
+
+  const { data: formation } = await supabase
+    .from("formations")
+    .select("id, titre")
+    .eq("id", params.id)
+    .eq("formateur_id", user.id)
+    .single();
+
+  if (!formation) notFound();
+
+  const { data: moduleData } = await supabase
+    .from("modules")
+    .select("id, titre, description, chapitres(id, titre, description, position, lecons(id, titre, description, contenu, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
+    .eq("formation_id", formation.id)
+    .maybeSingle();
+
+  const courseModule = moduleData
+    ? ({
+        ...moduleData,
+        chapitres: ((moduleData.chapitres ?? []) as Chapter[]).map((chapter) => ({
+          ...chapter,
+          lecons: chapter.lecons ?? [],
+        })),
+      } as CourseModule)
+    : null;
+
+  return (
+    <ContentManager
+      formationId={formation.id}
+      formationTitre={formation.titre}
+      courseModule={courseModule}
+    />
+  );
+}

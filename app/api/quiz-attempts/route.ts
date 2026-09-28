@@ -62,5 +62,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Impossible d'enregistrer votre résultat." }, { status: 500 });
   }
 
-  return NextResponse.json({ score, scorePassage: quiz.score_passage });
+  return NextResponse.json({
+    score,
+    correct,
+    total: questions.length,
+    scorePassage: quiz.score_passage,
+  });
 }

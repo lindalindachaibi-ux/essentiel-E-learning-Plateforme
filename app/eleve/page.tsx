@@ -54,13 +54,14 @@ export default async function EleveDashboardPage() {
     .filter((inscription) => inscription.formation);
 
   const prenom = profile?.prenom || user.email?.split("@")[0] || "Élève";
-  const progressionMoyenne = parcours.length
+  const parcoursPayes = parcours.filter((inscription) => inscription.statut_paiement === "reussi");
+  const progressionMoyenne = parcoursPayes.length
     ? Math.round(
-        parcours.reduce((total, inscription) => total + (inscription.progression || 0), 0) /
-          parcours.length
+        parcoursPayes.reduce((total, inscription) => total + (inscription.progression || 0), 0) /
+          parcoursPayes.length
       )
     : 0;
-  const parcoursTermines = parcours.filter((inscription) => inscription.progression >= 100).length;
+  const parcoursTermines = parcoursPayes.filter((inscription) => inscription.progression >= 100).length;
   const scoreMoyen = quizAttempts?.length
     ? Math.round(quizAttempts.reduce((total, attempt) => total + attempt.score, 0) / quizAttempts.length)
     : null;
@@ -102,7 +103,7 @@ export default async function EleveDashboardPage() {
           </div>
           <div className="border-b border-olive-200 px-5 py-5 sm:border-b-0 sm:border-r">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Parcours terminés</p>
-            <p className="mt-2 text-3xl text-olive-800">{parcoursTermines}<span className="ml-2 text-sm text-ink/50">/ {parcours.length}</span></p>
+            <p className="mt-2 text-3xl text-olive-800">{parcoursTermines}<span className="ml-2 text-sm text-ink/50">/ {parcoursPayes.length}</span></p>
             <p className="mt-2 text-xs text-ink/55">formations complétées</p>
           </div>
           <div className="px-5 py-5">

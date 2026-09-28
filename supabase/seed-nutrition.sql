@@ -46,6 +46,13 @@ begin
     (question_id, 'La diversité des aliments consommés', true, 1),
     (question_id, 'La couleur de l assiette uniquement', false, 2),
     (question_id, 'Le nombre de publicités vues', false, 3);
+  insert into public.quiz_questions (quiz_id, question, position)
+  values (quiz_id, 'Où la plupart des nutriments sont-ils absorbés après la digestion ?', 3)
+  returning id into question_id;
+  insert into public.quiz_options (question_id, libelle, est_correcte, position) values
+    (question_id, 'Dans l intestin grêle', true, 1),
+    (question_id, 'Dans l œsophage', false, 2),
+    (question_id, 'Dans l estomac uniquement', false, 3);
 
   insert into public.formation_modules (cours_id, titre, slug, description, position)
   values (cours, 'Physiologie et besoins nutritionnels', 'physiologie-besoins', 'Relier les besoins nutritionnels aux grandes fonctions de l organisme et aux différents profils.', 2)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
 import Quiz from "./Quiz";
+import LessonProgressButton from "./LessonProgressButton";
 
 type QuizOption = {
   id: string;
@@ -107,18 +108,24 @@ export default async function EleveFormationPage({
     )
     .eq("formation_id", formation.id)
     .maybeSingle();
+  const { data: lessonProgress } = await supabase
+    .from("lesson_progress")
+    .select("lecon_id")
+    .eq("eleve_id", user.id)
+    .eq("formation_id", formation.id);
 
   const modules = (modulesData ?? []) as Module[];
+  const completedLessonIds = new Set((lessonProgress ?? []).map((item) => item.lecon_id));
   const courseModules = (courseData?.formation_modules ?? []) as unknown as CourseModule[];
-  const quizzes = courseModules
-    .flatMap((module) =>
-      Array.isArray(module.module_quizzes)
-        ? module.module_quizzes
-        : module.module_quizzes
-          ? [module.module_quizzes]
-          : []
-    )
-    .sort((a, b) => a.titre.localeCompare(b.titre));
+  const quizzesByChapter = new Map<number, CourseQuiz[]>();
+  courseModules.forEach((module) => {
+    const moduleQuizzes = Array.isArray(module.module_quizzes)
+      ? module.module_quizzes
+      : module.module_quizzes
+        ? [module.module_quizzes]
+        : [];
+    if (moduleQuizzes.length) quizzesByChapter.set(module.position, moduleQuizzes);
+  });
 
   return (
     <main className="min-h-screen bg-[#e7e9df] px-5 py-8 lg:px-8">
@@ -231,6 +238,11 @@ export default async function EleveFormationPage({
                                   {lesson.duree_minutes && <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
                                 </div>
                                 {lesson.contenu && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink/70">{lesson.contenu}</p>}
+                                <LessonProgressButton
+                                  formationId={formation.id}
+                                  lessonId={lesson.id}
+                                  completed={completedLessonIds.has(lesson.id)}
+                                />
                                 <div className="mt-4 flex flex-wrap gap-2 border-t border-olive-100 pt-3">
                                   {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Vidéo ↗</a>}
                                   {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Audio ↗</a>}
@@ -239,6 +251,20 @@ export default async function EleveFormationPage({
                               </article>
                             ))}
                           </div>
+                          {(quizzesByChapter.get(chapter.position) ?? []).map((quiz) => (
+                            <Quiz
+                              key={quiz.id}
+                              quizId={quiz.id}
+                              titre={quiz.titre}
+                              scorePassage={quiz.score_passage}
+                              questions={[...quiz.quiz_questions]
+                                .sort((a, b) => a.position - b.position)
+                                .map((question) => ({
+                                  ...question,
+                                  quiz_options: [...question.quiz_options].sort((a, b) => a.position - b.position),
+                                }))}
+                            />
+                          ))}
                         </section>
                       ))}
                     </div>
@@ -250,31 +276,6 @@ export default async function EleveFormationPage({
           </div>
         </section>
 
-        {quizzes.length > 0 && (
-          <section className="mt-12 border-t border-olive-300/70 pt-8">
-            <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Vos évaluations</p>
-              <h2 className="mt-2 text-3xl text-olive-900">Quiz de la formation</h2>
-            </div>
-            <div className="space-y-8">
-              {quizzes.map((quiz) => (
-                <article key={quiz.id} className="border border-olive-300/70 bg-[#fffdf8] p-6 md:p-8">
-                  <Quiz
-                    quizId={quiz.id}
-                    titre={quiz.titre}
-                    scorePassage={quiz.score_passage}
-                    questions={[...quiz.quiz_questions]
-                      .sort((a, b) => a.position - b.position)
-                      .map((question) => ({
-                        ...question,
-                        quiz_options: [...question.quiz_options].sort((a, b) => a.position - b.position),
-                      }))}
-                  />
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

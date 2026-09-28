@@ -6,6 +6,7 @@ import { createClient } from "../../../lib/supabase/client";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [role, setRole] = useState<"eleve" | "formateur">("eleve");
   const [form, setForm] = useState({
     prenom: "",
     nom: "",
@@ -24,14 +25,11 @@ export default function RegisterPage() {
 
     const email = form.email.trim().toLowerCase();
 
-    // Le rôle n'est JAMAIS envoyé par le client : le trigger SQL
-    // (handle_new_user) crée toujours le profil avec role = 'eleve'.
-    // Seul un admin peut ensuite promouvoir un compte en "formateur".
     const { error } = await supabase.auth.signUp({
       email,
       password: form.password,
       options: {
-        data: { prenom: form.prenom, nom: form.nom },
+        data: { prenom: form.prenom, nom: form.nom, role },
       },
     });
 
@@ -65,6 +63,28 @@ export default function RegisterPage() {
         </p>
 
         <form onSubmit={handleRegister} className="space-y-4">
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">Je crée un compte</legend>
+            <div className="grid grid-cols-2 border border-olive-200 p-1">
+              <button
+                type="button"
+                aria-pressed={role === "eleve"}
+                onClick={() => setRole("eleve")}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${role === "eleve" ? "bg-olive-700 text-white" : "text-olive-700 hover:bg-olive-50"}`}
+              >
+                Élève
+              </button>
+              <button
+                type="button"
+                aria-pressed={role === "formateur"}
+                onClick={() => setRole("formateur")}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${role === "formateur" ? "bg-olive-700 text-white" : "text-olive-700 hover:bg-olive-50"}`}
+              >
+                Formateur
+              </button>
+            </div>
+          </fieldset>
+
           <div className="flex gap-3">
             <input
               required
