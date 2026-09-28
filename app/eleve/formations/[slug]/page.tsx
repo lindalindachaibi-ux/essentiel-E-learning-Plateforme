@@ -1,0 +1,281 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "../../../../lib/supabase/server";
+import Quiz from "./Quiz";
+
+type QuizOption = {
+  id: string;
+  libelle: string;
+  position: number;
+};
+
+type QuizQuestion = {
+  id: string;
+  question: string;
+  position: number;
+  quiz_options: QuizOption[];
+};
+
+type CourseQuiz = {
+  id: string;
+  titre: string;
+  score_passage: number;
+  quiz_questions: QuizQuestion[];
+};
+
+type CourseModule = {
+  position: number;
+  module_quizzes: CourseQuiz | CourseQuiz[] | null;
+};
+
+type Lesson = {
+  id: string;
+  titre: string;
+  description: string | null;
+  position: number;
+  contenu: string | null;
+  video_url: string | null;
+  audio_url: string | null;
+  pdf_url: string | null;
+  duree_minutes: number | null;
+};
+
+type Chapter = {
+  id: string;
+  titre: string;
+  description: string | null;
+  position: number;
+  lecons: Lesson[];
+};
+
+type Module = {
+  id: string;
+  titre: string;
+  description: string | null;
+  position: number;
+  chapitres: Chapter[];
+};
+
+export default async function EleveFormationPage({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect(`/login?next=/eleve/formations/${params.slug}`);
+
+  const { data: formation } = await supabase
+    .from("formations")
+    .select("id, titre, description, image_url, mode, programme")
+    .eq("slug", params.slug)
+    .eq("is_published", true)
+    .single();
+
+  if (!formation) notFound();
+
+  const { data: inscription } = await supabase
+    .from("inscriptions")
+    .select("statut_paiement, progression")
+    .eq("eleve_id", user.id)
+    .eq("formation_id", formation.id)
+    .single();
+
+  if (!inscription) {
+    redirect(`/formations/${params.slug}/inscription`);
+  }
+
+  if (inscription.statut_paiement !== "reussi") {
+    redirect(`/eleve/formations/${params.slug}/paiement`);
+  }
+
+  const { data: modulesData } = await supabase
+    .from("modules")
+    .select(
+      "id, titre, description, position, chapitres(id, titre, description, position, lecons(id, titre, description, contenu, video_url, audio_url, pdf_url, duree_minutes, position))"
+    )
+    .eq("formation_id", formation.id)
+    .order("position");
+
+  const { data: courseData } = await supabase
+    .from("cours")
+    .select(
+      "formation_modules(position, module_quizzes(id, titre, score_passage, quiz_questions(id, question, position, quiz_options(id, libelle, position))))"
+    )
+    .eq("formation_id", formation.id)
+    .maybeSingle();
+
+  const modules = (modulesData ?? []) as Module[];
+  const courseModules = (courseData?.formation_modules ?? []) as unknown as CourseModule[];
+  const quizzes = courseModules
+    .flatMap((module) =>
+      Array.isArray(module.module_quizzes)
+        ? module.module_quizzes
+        : module.module_quizzes
+          ? [module.module_quizzes]
+          : []
+    )
+    .sort((a, b) => a.titre.localeCompare(b.titre));
+
+  return (
+    <main className="min-h-screen bg-[#e7e9df] px-5 py-8 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <Link href="/eleve" className="text-xs font-semibold uppercase tracking-[0.16em] text-olive-800 hover:text-gold-700">
+          ← Retour à mon espace
+        </Link>
+
+        <section className="mt-8 overflow-hidden border border-olive-300/70 bg-[#fffdf8] shadow-[0_18px_50px_rgba(48,53,43,0.12)]">
+          {formation.image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={formation.image_url} alt={formation.titre} className="max-h-80 w-full object-cover" />
+          )}
+          <div className="p-7 md:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.15em]">
+              <span className="text-gold-600">{formation.mode || "En ligne"}</span>
+              <span className="inline-flex items-center gap-2 text-olive-700"><span className="h-2 w-2 rounded-full bg-gold-500" /> Accès actif</span>
+            </div>
+            <h1 className="mt-4 text-4xl text-olive-900 md:text-5xl">{formation.titre}</h1>
+            <p className="mt-5 max-w-3xl text-sm leading-7 text-ink/65">
+              {formation.description || "Votre parcours de formation Essenti’Elle."}
+            </p>
+
+            <div className="mt-8 max-w-2xl">
+              <div className="mb-2 flex justify-between text-xs font-semibold text-ink/60">
+                <span>Votre progression</span>
+                <span className="text-olive-800">{Math.round(inscription.progression || 0)} % terminé</span>
+              </div>
+              <div className="h-2 bg-olive-200">
+                <div
+                  className="h-full bg-gold-500"
+                  style={{ width: `${Math.min(100, Math.max(0, inscription.progression || 0))}%` }}
+                />
+              </div>
+            </div>
+
+            {formation.programme && (
+              <div className="mt-10 border-t border-olive-200 pt-7">
+                <h2 className="text-2xl text-olive-800">Programme</h2>
+                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/65">{formation.programme}</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="mt-10 grid gap-8 lg:grid-cols-[240px_1fr] lg:items-start">
+          <aside className="border border-olive-300/70 bg-[#f9f8f0] p-5 shadow-[0_12px_30px_rgba(48,53,43,0.06)] lg:sticky lg:top-6">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">Dans ce cours</p>
+            <h2 className="mt-2 text-xl text-olive-800">Programme</h2>
+            <div className="mt-5 space-y-3">
+              {modules.map((module) => (
+                <a key={module.id} href={`#module-${module.id}`} className="block border-l-2 border-olive-300 py-1 pl-3 text-sm leading-5 text-ink/70 transition-colors hover:border-gold-600 hover:text-olive-900">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-gold-600">Module {module.position}</span>
+                  <span className="mt-1 block">{module.titre}</span>
+                  <span className="mt-1 block text-xs text-ink/45">{module.chapitres?.length || 0} chapitres</span>
+                </a>
+              ))}
+            </div>
+            <div className="mt-6 border-t border-olive-100 pt-5 text-xs leading-5 text-ink/55">
+              <p className="font-semibold text-olive-800">Votre accès</p>
+              <p className="mt-1">Cours, supports et ressources disponibles à votre rythme.</p>
+            </div>
+          </aside>
+
+          <div>
+            <div className="flex flex-col justify-between gap-3 border-b border-olive-200 pb-5 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Votre parcours</p>
+                <h2 className="mt-2 text-3xl text-olive-900">Modules, chapitres et leçons</h2>
+              </div>
+              <span className="text-xs uppercase tracking-[0.15em] text-ink/50">{modules.length} modules</span>
+            </div>
+
+            {modules.length === 0 ? (
+              <p className="mt-6 border border-olive-200 bg-white/80 px-6 py-8 text-sm leading-6 text-ink/60">
+                Le contenu de cette formation sera bientôt disponible.
+              </p>
+            ) : (
+              <div className="mt-6 space-y-5">
+                {modules.map((module) => {
+                return (
+                  <article id={`module-${module.id}`} key={module.id} className="scroll-mt-6 border border-olive-300/70 bg-[#fffdf8] p-6 shadow-[0_10px_30px_rgba(48,53,43,0.07)] transition-shadow hover:shadow-[0_16px_38px_rgba(48,53,43,0.12)] md:p-8">
+                    <div className="flex gap-4">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-olive-900 font-serif text-xl text-[#f0d18d]">{module.position}</span>
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Module {module.position}</p>
+                        <h3 className="mt-1 text-2xl text-olive-900">{module.titre}</h3>
+                        {module.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/60">{module.description}</p>}
+                      </div>
+                    </div>
+
+                    <div className="mt-7 space-y-4">
+                      {[...(module.chapitres || [])].sort((a, b) => a.position - b.position).map((chapter) => (
+                        <section key={chapter.id} className="border border-olive-200 bg-[#f2f3eb] p-5">
+                          <div className="flex items-start gap-3">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#ead6a6] text-xs font-semibold text-olive-900">{chapter.position}</span>
+                            <div>
+                              <h4 className="text-xl text-olive-900">{chapter.titre}</h4>
+                          {chapter.description && <p className="mt-1 text-sm leading-6 text-ink/60">{chapter.description}</p>}
+                            </div>
+                          </div>
+                          <div className="mt-4 space-y-3">
+                            {[...(chapter.lecons || [])].sort((a, b) => a.position - b.position).map((lesson) => (
+                              <article key={lesson.id} className="group border border-olive-200 bg-[#fffdf8] p-4 transition-colors hover:border-gold-500">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div>
+                                    <h5 className="text-base font-semibold text-olive-800">{lesson.titre}</h5>
+                                    {lesson.description && <p className="mt-1 text-sm leading-6 text-ink/60">{lesson.description}</p>}
+                                  </div>
+                                  {lesson.duree_minutes && <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
+                                </div>
+                                {lesson.contenu && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink/70">{lesson.contenu}</p>}
+                                <div className="mt-4 flex flex-wrap gap-2 border-t border-olive-100 pt-3">
+                                  {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Vidéo ↗</a>}
+                                  {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Audio ↗</a>}
+                                  {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">PDF ↗</a>}
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </article>
+                );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {quizzes.length > 0 && (
+          <section className="mt-12 border-t border-olive-300/70 pt-8">
+            <div className="mb-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Vos évaluations</p>
+              <h2 className="mt-2 text-3xl text-olive-900">Quiz de la formation</h2>
+            </div>
+            <div className="space-y-8">
+              {quizzes.map((quiz) => (
+                <article key={quiz.id} className="border border-olive-300/70 bg-[#fffdf8] p-6 md:p-8">
+                  <Quiz
+                    quizId={quiz.id}
+                    titre={quiz.titre}
+                    scorePassage={quiz.score_passage}
+                    questions={[...quiz.quiz_questions]
+                      .sort((a, b) => a.position - b.position)
+                      .map((question) => ({
+                        ...question,
+                        quiz_options: [...question.quiz_options].sort((a, b) => a.position - b.position),
+                      }))}
+                  />
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
