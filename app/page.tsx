@@ -172,11 +172,11 @@ export default async function HomePage() {
             <div className="footer-brand">
               <div className="brand" style={{ marginBottom: "14px" }}>
                 <span className="brand-name serif">Essenti&apos;Elle</span>
-                <span className="brand-tag script">Formation et Bien-être</span>
+                <span className="brand-tag script"> Formation   Bien-être</span>
               </div>
               <p style={{ maxWidth: "280px" }}>
-                Centre de formation professionnelle 100% féminin — bien-être et
-                développement personnel.
+                  Centre de formation professionnelle 100% féminin — bien-être et
+                 développement personnel.
               </p>
             </div>
             <div>
