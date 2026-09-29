@@ -121,6 +121,7 @@ export default async function HomePage() {
               <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-olive-600">Suivi mensuel</p>
               <ul className="mt-7 space-y-4 text-sm leading-6 text-ink/70">
                 <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
+                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Modules structurés avec supports vidéo et documents</span></li>
                 <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Une visioconférence Google Meet par mois avec un formateur pour poser vos questions</span></li>
                 <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Certificat PDF de réussite Essenti&apos;Elle à l&apos;issue du parcours</span></li>
               </ul>
@@ -165,6 +166,40 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      <footer>
+        <div className="wrap">
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <div className="brand" style={{ marginBottom: "14px" }}>
+                <span className="brand-name serif">Essenti&apos;Elle</span>
+                <span className="brand-tag script">Formation et Bien-être</span>
+              </div>
+              <p style={{ maxWidth: "280px" }}>
+                Centre de formation professionnelle 100% féminin — bien-être et
+                développement personnel.
+              </p>
+            </div>
+            <div>
+              <h5>Contact</h5>
+              <a href="https://wa.me/21623163109">WhatsApp Tunisie</a>
+              <a href="https://www.tiktok.com/@essentielle.formation.tn" target="_blank" rel="noopener noreferrer">TikTok</a>
+              <a href="https://www.instagram.com/essentielle_formation_bienetre/  " target="_blank" rel="noopener noreferrer">Instagram</a>
+              <a href="https://www.facebook.com/profile.php?id=61593057701789" target="_blank" rel="noopener noreferrer">Facebook</a>
+             <a href="mailto:contact@essentielle-bienetre.com">contact@essentielle-bienetre.com</a>
+            </div>
+            <div>
+              <h5>Informations</h5>
+              <a href="/mentions-legales">Mentions légales</a>
+              <a href="/cgv">CGV</a>
+              <a href="/formations">Catalogue des formations</a>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>© 2026 Essenti&apos;Elle. Tous droits réservés.</span>
+            <span>Design maquette — aperçu de travail</span>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }
