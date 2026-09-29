@@ -152,7 +152,7 @@ export default async function HomePage() {
               <p className="mt-3 max-w-xl text-sm leading-6 text-ink/65">Cinq jours pour mettre en pratique ce que vous avez appris en ligne, aux côtés de professionnels du bien-être, dans notre centre avec hébergement inclus. Une activité demi-journée sur l&apos;île vous est offerte pour prolonger l&apos;expérience.</p>
             </div>
             <div className="border-l border-olive-200 pl-5">
-              <p className="text-4xl text-olive-800">3×</p>
+              <p className="text-4xl text-olive-800">4×</p>
               <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">sessions ouvertes par an</p>
             </div>
             <div className="border-l border-olive-200 pl-5">
