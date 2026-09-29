@@ -1,10 +1,11 @@
+
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -31,7 +32,6 @@ export default function LoginPage() {
       return;
     }
 
-    // Redirige vers l'espace correspondant au rôle
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
@@ -105,10 +105,24 @@ export default function LoginPage() {
         <p className="text-xs text-center text-ink/60 mt-6">
           Pas encore de compte ?{" "}
           <a href="/register" className="text-gold-600 hover:underline">
-            Créer un compte
+            Créer un compte si vous plait
           </a>
         </p>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen flex items-center justify-center bg-beige-100">
+          <p className="text-sm text-ink/60">Chargement...</p>
+        </main>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
