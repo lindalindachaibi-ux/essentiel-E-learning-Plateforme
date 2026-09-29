@@ -105,7 +105,7 @@ function LoginForm() {
         <p className="text-xs text-center text-ink/60 mt-6">
           Pas encore de compte ?{" "}
           <a href="/register" className="text-gold-600 hover:underline">
-            Créer un compte si vous plait
+            Créer un compte 
           </a>
         </p>
       </div>
