@@ -7,7 +7,7 @@ type AssetUploadFieldProps = {
   label: string;
   folder: string;
   accept: string;
-  kind: "video" | "audio" | "pdf";
+  kind: "video" | "audio" | "pdf" | "image";
   value: string;
   onChange: (url: string) => void;
 };
@@ -73,6 +73,10 @@ export default function AssetUploadField({
 
           {kind === "video" && internal && <video src={value} controls className="max-h-56 w-full" />}
           {kind === "audio" && internal && <audio src={value} controls className="w-full" />}
+          {kind === "image" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" className="max-h-40 w-auto" />
+          )}
           {kind === "pdf" && (
             <a href={value} target="_blank" rel="noreferrer" className="text-xs underline text-olive-800">
               Ouvrir le PDF
@@ -82,7 +86,7 @@ export default function AssetUploadField({
       ) : externalMode ? (
         <input
           type="url"
-          placeholder="Coller un lien (YouTube, Vimeo…) puis quitter le champ"
+          placeholder="Coller un lien puis cliquer en dehors du champ"
           onBlur={(e) => {
             const v = e.target.value.trim();
             if (v) onChange(v);

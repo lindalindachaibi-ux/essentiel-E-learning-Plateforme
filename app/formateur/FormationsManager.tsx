@@ -237,16 +237,18 @@ export default function FormationsManager({ formations }: { formations: Formatio
               Score requis au quiz (%)
               <input type="number" min="0" max="100" step="1" required value={draft.score_passage} onChange={(event) => updateDraft("score_passage", event.target.value)} className={inputClass} />
             </label>
-            <label className={labelClass}>
-              URL de l’image
-              <input type="url" value={draft.image_url} onChange={(event) => updateDraft("image_url", event.target.value)} className={inputClass} />
-            </label>
-            <AssetUploadField
-              label="Image de couverture"
-              folder="formations/covers"
-              accept="image/*"
-              onUploaded={(url) => updateDraft("image_url", url)}
-            />
+
+            <div className="md:col-span-2">
+              <AssetUploadField
+                label="Image de couverture"
+                kind="image"
+                folder="formations/covers"
+                accept="image/*"
+                value={draft.image_url}
+                onChange={(url) => updateDraft("image_url", url)}
+              />
+            </div>
+
             <label className="flex items-center gap-3 self-end border border-olive-100 px-3 py-3 text-sm text-olive-800 md:col-span-2">
               <input type="checkbox" checked={draft.is_published} onChange={(event) => updateDraft("is_published", event.target.checked)} className="h-4 w-4 accent-[#536044]" />
               Publier cette formation dans le catalogue
