@@ -8,7 +8,7 @@ type Formation = {
   id: string;
   titre: string;
   description: string | null;
-  prix: number;
+  prix: number | null;
 };
 
 type Coordonnees = {
@@ -22,6 +22,16 @@ export default function FormationInscriptionPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const supabase = createClient();
+
+  // Le slug peut arriver encodé (Ost%C3%A9opathie) : on le décode toujours
+  const rawSlug = params.slug;
+  let slug = rawSlug;
+  try {
+    slug = decodeURIComponent(rawSlug).normalize("NFC");
+  } catch {
+    slug = rawSlug;
+  }
+
   const [formation, setFormation] = useState<Formation | null>(null);
   const [coordonnees, setCoordonnees] = useState<Coordonnees>({
     prenom: "",
@@ -40,7 +50,7 @@ export default function FormationInscriptionPage() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.replace(`/login?next=/formations/${params.slug}/inscription`);
+        router.replace(`/login?next=/formations/${encodeURIComponent(slug)}/inscription`);
         return;
       }
 
@@ -48,7 +58,7 @@ export default function FormationInscriptionPage() {
         .from("profiles")
         .select("prenom, nom, email, telephone")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       setCoordonnees({
         prenom: profile?.prenom || "",
@@ -57,16 +67,23 @@ export default function FormationInscriptionPage() {
         telephone: profile?.telephone || "",
       });
 
+      // On cherche avec le slug décodé ET le slug brut
+      // Le filtre is_published est retiré pour tester : à remettre une fois
+      // que la colonne existe et que les formations sont publiées.
       const { data, error: formationError } = await supabase
         .from("formations")
         .select("id, titre, description, prix")
-        .eq("slug", params.slug)
-        .eq("is_published", true)
-        .single();
+        .in("slug", Array.from(new Set([slug, rawSlug])))
+        .limit(1)
+        .maybeSingle();
 
-      if (formationError || !data) {
+      console.log("[inscription]", { rawSlug, slug, data, formationError });
+
+      if (formationError) {
+        setError(`Erreur de chargement : ${formationError.message}`);
+      } else if (!data) {
         setError(
-          "Cette formation n'est pas encore disponible dans le catalogue. Elle doit être créée et publiée dans la table formations."
+          "Cette formation n'est pas encore disponible dans le catalogue."
         );
       } else {
         setFormation(data);
@@ -75,7 +92,8 @@ export default function FormationInscriptionPage() {
     }
 
     void load();
-  }, [params.slug, router, supabase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawSlug]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,8 +104,15 @@ export default function FormationInscriptionPage() {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user || !formation) {
-      router.push(`/login?next=/formations/${params.slug}/inscription`);
+    if (!user) {
+      setSubmitting(false);
+      router.push(`/login?next=/formations/${encodeURIComponent(slug)}/inscription`);
+      return;
+    }
+
+    if (!formation) {
+      setSubmitting(false);
+      setError("Formation introuvable.");
       return;
     }
 
@@ -101,6 +126,7 @@ export default function FormationInscriptionPage() {
       .eq("id", user.id);
 
     if (profileError) {
+      console.error(profileError);
       setSubmitting(false);
       setError("Vos coordonnées n'ont pas pu être enregistrées.");
       return;
@@ -112,6 +138,7 @@ export default function FormationInscriptionPage() {
     });
 
     if (inscriptionError) {
+      console.error(inscriptionError);
       setSubmitting(false);
       setError(
         inscriptionError.code === "23505"
@@ -145,10 +172,14 @@ export default function FormationInscriptionPage() {
             Inscription à une formation
           </p>
           <h1 className="mt-3 text-4xl text-olive-800">{formation?.titre}</h1>
-          <p className="mt-4 text-sm leading-6 text-ink/65">{formation?.description}</p>
-          <p className="mt-4 text-sm font-semibold text-olive-700">
-            Tarif : {formation?.prix} DT
-          </p>
+          {formation?.description && (
+            <p className="mt-4 text-sm leading-6 text-ink/65">{formation.description}</p>
+          )}
+          {formation && (
+            <p className="mt-4 text-sm font-semibold text-olive-700">
+              Tarif : {formation.prix ?? "—"} DT
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div className="grid gap-5 sm:grid-cols-2">
