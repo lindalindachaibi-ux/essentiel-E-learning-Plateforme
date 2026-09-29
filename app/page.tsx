@@ -24,7 +24,7 @@ export default async function HomePage() {
           Essenti<span className="text-gold-600">&apos;</span>Elle
         </a>
         <a href="/login" className="text-xs font-semibold uppercase tracking-[0.18em] text-olive-700 hover:text-gold-600">
-          Mon espace
+          Créer un compte / Se connecter
         </a>
       </nav>
 
