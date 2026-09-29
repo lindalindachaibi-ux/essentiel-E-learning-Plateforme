@@ -301,27 +301,38 @@ export default function ContentManager({
                         <label className={labelClass}>Titre<input required value={lessonEditor.draft.titre} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, titre: event.target.value } })} className={inputClass} /></label>
                         <label className={labelClass}>Description<input value={lessonEditor.draft.description} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, description: event.target.value } })} className={inputClass} /></label>
                         <label className={`${labelClass} md:col-span-2`}>Contenu de la leçon<textarea rows={7} value={lessonEditor.draft.contenu} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, contenu: event.target.value } })} className={inputClass} /></label>
-                        <label className={labelClass}>URL vidéo<input type="url" value={lessonEditor.draft.video_url} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, video_url: event.target.value } })} className={inputClass} /></label>
-                        <AssetUploadField
-                          label="Vidéo"
-                          folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
-                          accept="video/mp4,video/webm"
-                          onUploaded={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, video_url: url } } : current)}
-                        />
-                        <label className={labelClass}>URL audio<input type="url" value={lessonEditor.draft.audio_url} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, audio_url: event.target.value } })} className={inputClass} /></label>
-                        <AssetUploadField
-                          label="Audio"
-                          folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
-                          accept="audio/*"
-                          onUploaded={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, audio_url: url } } : current)}
-                        />
-                        <label className={labelClass}>URL PDF<input type="url" value={lessonEditor.draft.pdf_url} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, pdf_url: event.target.value } })} className={inputClass} /></label>
-                        <AssetUploadField
-                          label="PDF"
-                          folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
-                          accept="application/pdf,.pdf"
-                          onUploaded={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, pdf_url: url } } : current)}
-                        />
+
+                        <div className="md:col-span-2">
+                          <AssetUploadField
+                            label="Vidéo"
+                            kind="video"
+                            folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
+                            accept="video/mp4,video/webm"
+                            value={lessonEditor.draft.video_url}
+                            onChange={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, video_url: url } } : current)}
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <AssetUploadField
+                            label="Audio"
+                            kind="audio"
+                            folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
+                            accept="audio/*"
+                            value={lessonEditor.draft.audio_url}
+                            onChange={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, audio_url: url } } : current)}
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <AssetUploadField
+                            label="PDF"
+                            kind="pdf"
+                            folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
+                            accept="application/pdf,.pdf"
+                            value={lessonEditor.draft.pdf_url}
+                            onChange={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, pdf_url: url } } : current)}
+                          />
+                        </div>
+
                         <label className={labelClass}>Durée (minutes)<input type="number" min="1" value={lessonEditor.draft.duree_minutes} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, duree_minutes: event.target.value } })} className={inputClass} /></label>
                         <label className={labelClass}>Position<input type="number" min="1" required value={lessonEditor.draft.position} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, position: event.target.value } })} className={inputClass} /></label>
                         <label className="flex items-center gap-3 border border-olive-100 px-3 py-3 text-sm text-olive-800 md:col-span-2"><input type="checkbox" checked={lessonEditor.draft.is_published} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, is_published: event.target.checked } })} className="h-4 w-4 accent-[#536044]" />Leçon visible aux élèves</label>
