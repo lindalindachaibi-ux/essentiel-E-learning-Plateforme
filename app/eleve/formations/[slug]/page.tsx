@@ -60,21 +60,26 @@ type Module = {
 export default async function EleveFormationPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  // Next 15 : params est une Promise, et le slug arrive encodé (ex. "Massage%20Lymphatique")
+  const { slug: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+  const safeSlug = encodeURIComponent(slug);
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?next=/eleve/formations/${params.slug}`);
+  if (!user) redirect(`/login?next=/eleve/formations/${safeSlug}`);
 
   const { data: formation } = await supabase
     .from("formations")
     .select("id, titre, description, image_url, mode, programme")
-    .eq("slug", params.slug)
+    .eq("slug", slug)
     .eq("is_published", true)
-    .single();
+    .maybeSingle();
 
   if (!formation) notFound();
 
@@ -83,14 +88,14 @@ export default async function EleveFormationPage({
     .select("statut_paiement, progression")
     .eq("eleve_id", user.id)
     .eq("formation_id", formation.id)
-    .single();
+    .maybeSingle();
 
   if (!inscription) {
-    redirect(`/formations/${params.slug}/inscription`);
+    redirect(`/formations/${safeSlug}/inscription`);
   }
 
   if (inscription.statut_paiement !== "reussi") {
-    redirect(`/eleve/formations/${params.slug}/paiement`);
+    redirect(`/eleve/formations/${safeSlug}/paiement`);
   }
 
   const { data: modulesData } = await supabase
@@ -108,23 +113,24 @@ export default async function EleveFormationPage({
     )
     .eq("formation_id", formation.id)
     .maybeSingle();
+
   const { data: lessonProgress } = await supabase
     .from("lesson_progress")
     .select("lecon_id")
     .eq("eleve_id", user.id)
     .eq("formation_id", formation.id);
 
-  const modules = (modulesData ?? []) as Module[];
+  const modules = (modulesData ?? []) as unknown as Module[];
   const completedLessonIds = new Set((lessonProgress ?? []).map((item) => item.lecon_id));
   const courseModules = (courseData?.formation_modules ?? []) as unknown as CourseModule[];
   const quizzesByChapter = new Map<number, CourseQuiz[]>();
-  courseModules.forEach((module) => {
-    const moduleQuizzes = Array.isArray(module.module_quizzes)
-      ? module.module_quizzes
-      : module.module_quizzes
-        ? [module.module_quizzes]
+  courseModules.forEach((courseModule) => {
+    const moduleQuizzes = Array.isArray(courseModule.module_quizzes)
+      ? courseModule.module_quizzes
+      : courseModule.module_quizzes
+        ? [courseModule.module_quizzes]
         : [];
-    if (moduleQuizzes.length) quizzesByChapter.set(module.position, moduleQuizzes);
+    if (moduleQuizzes.length) quizzesByChapter.set(courseModule.position, moduleQuizzes);
   });
 
   return (
@@ -205,9 +211,12 @@ export default async function EleveFormationPage({
               </p>
             ) : (
               <div className="mt-6 space-y-5">
-                {modules.map((module) => {
-                return (
-                  <article id={`module-${module.id}`} key={module.id} className="scroll-mt-6 border border-olive-300/70 bg-[#fffdf8] p-6 shadow-[0_10px_30px_rgba(48,53,43,0.07)] transition-shadow hover:shadow-[0_16px_38px_rgba(48,53,43,0.12)] md:p-8">
+                {modules.map((module) => (
+                  <article
+                    id={`module-${module.id}`}
+                    key={module.id}
+                    className="scroll-mt-6 border border-olive-300/70 bg-[#fffdf8] p-6 shadow-[0_10px_30px_rgba(48,53,43,0.07)] transition-shadow hover:shadow-[0_16px_38px_rgba(48,53,43,0.12)] md:p-8"
+                  >
                     <div className="flex gap-4">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-olive-900 font-serif text-xl text-[#f0d18d]">{module.position}</span>
                       <div>
@@ -224,7 +233,7 @@ export default async function EleveFormationPage({
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#ead6a6] text-xs font-semibold text-olive-900">{chapter.position}</span>
                             <div>
                               <h4 className="text-xl text-olive-900">{chapter.titre}</h4>
-                          {chapter.description && <p className="mt-1 text-sm leading-6 text-ink/60">{chapter.description}</p>}
+                              {chapter.description && <p className="mt-1 text-sm leading-6 text-ink/60">{chapter.description}</p>}
                             </div>
                           </div>
                           <div className="mt-4 space-y-3">
@@ -269,13 +278,11 @@ export default async function EleveFormationPage({
                       ))}
                     </div>
                   </article>
-                );
-                })}
+                ))}
               </div>
             )}
           </div>
         </section>
-
       </div>
     </main>
   );
