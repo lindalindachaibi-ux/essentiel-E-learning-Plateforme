@@ -36,7 +36,7 @@ export default async function FormateurDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login?next=/formateur");
+  if (!user) redirect("/login?next=/admin");
 
   const [{ data: profile }, { data: formationsData, error: formationsError }, { data: enrollmentsData, error: enrollmentsError }] = await Promise.all([
     supabase.from("profiles").select("prenom, nom").eq("id", user.id).single(),
@@ -52,7 +52,7 @@ export default async function FormateurDashboardPage() {
   const enrollments = (enrollmentsData ?? []) as Enrollment[];
   const studentCount = new Set(enrollments.map((enrollment) => enrollment.eleve_id)).size;
   const paidEnrollmentCount = enrollments.filter((enrollment) => enrollment.statut_paiement === "reussi").length;
-  const displayName = profile?.prenom || profile?.nom || user.email?.split("@")[0] || "Formateur";
+  const displayName = profile?.prenom || profile?.nom || user.email?.split("@")[0] || "Admin";
 
   return (
     <main className="min-h-screen bg-beige-100 px-5 py-8 lg:px-8">
@@ -62,7 +62,7 @@ export default async function FormateurDashboardPage() {
             <Link href="/" className="font-serif text-2xl font-semibold text-olive-700">
               Essenti<span className="text-gold-600">&apos;</span>Elle
             </Link>
-            <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Espace formateur</p>
+            <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Espace admin</p>
             <h1 className="mt-2 text-4xl text-olive-800">Bonjour {displayName}</h1>
             <p className="mt-2 text-sm text-ink/60">Gérez vos formations et suivez vos participants.</p>
           </div>

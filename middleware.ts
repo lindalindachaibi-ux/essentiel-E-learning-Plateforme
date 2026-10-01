@@ -4,7 +4,6 @@ import { NextResponse, type NextRequest } from "next/server";
 // Routes réservées par préfixe -> rôles autorisés
 const PROTECTED_ROUTES: { prefix: string; roles: string[] }[] = [
   { prefix: "/eleve", roles: ["eleve", "admin"] },
-  { prefix: "/formateur", roles: ["formateur", "admin"] },
   { prefix: "/admin", roles: ["admin"] },
 ];
 
@@ -37,6 +36,12 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  if (path === "/formateur" || path.startsWith("/formateur/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = path.replace(/^\/formateur/, "/admin");
+    return NextResponse.redirect(url);
+  }
+
   const match = PROTECTED_ROUTES.find((r) => path.startsWith(r.prefix));
 
   if (match) {

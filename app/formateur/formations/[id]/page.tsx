@@ -7,6 +7,7 @@ type Lesson = {
   titre: string;
   description: string | null;
   contenu: string | null;
+  image_url: string | null;
   video_url: string | null;
   audio_url: string | null;
   pdf_url: string | null;
@@ -19,6 +20,9 @@ type Chapter = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   position: number;
   lecons: Lesson[];
 };
@@ -27,6 +31,9 @@ type CourseModule = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   chapitres: Chapter[];
 };
 
@@ -40,7 +47,7 @@ export default async function FormateurFormationContentPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?next=/formateur/formations/${params.id}`);
+  if (!user) redirect(`/login?next=/admin/formations/${params.id}`);
 
   const { data: formation } = await supabase
     .from("formations")
@@ -53,7 +60,7 @@ export default async function FormateurFormationContentPage({
 
   const { data: moduleData } = await supabase
     .from("modules")
-    .select("id, titre, description, chapitres(id, titre, description, position, lecons(id, titre, description, contenu, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
+    .select("id, titre, description, image_url, video_url, audio_url, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
     .eq("formation_id", formation.id)
     .maybeSingle();
 

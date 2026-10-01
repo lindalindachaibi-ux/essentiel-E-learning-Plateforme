@@ -11,6 +11,7 @@ type Lesson = {
   titre: string;
   description: string | null;
   contenu: string | null;
+  image_url: string | null;
   video_url: string | null;
   audio_url: string | null;
   pdf_url: string | null;
@@ -23,6 +24,9 @@ type Chapter = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   position: number;
   lecons: Lesson[];
 };
@@ -31,6 +35,9 @@ type CourseModule = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   chapitres: Chapter[];
 };
 
@@ -38,6 +45,7 @@ type LessonDraft = {
   titre: string;
   description: string;
   contenu: string;
+  image_url: string;
   video_url: string;
   audio_url: string;
   pdf_url: string;
@@ -50,6 +58,7 @@ const EMPTY_LESSON: LessonDraft = {
   titre: "",
   description: "",
   contenu: "",
+  image_url: "",
   video_url: "",
   audio_url: "",
   pdf_url: "",
@@ -71,7 +80,10 @@ export default function ContentManager({
   const supabase = createClient();
   const [moduleTitle, setModuleTitle] = useState(courseModule?.titre ?? formationTitre);
   const [moduleDescription, setModuleDescription] = useState(courseModule?.description ?? "");
-  const [chapterEditor, setChapterEditor] = useState<{ id: string | null; titre: string; description: string; position: string } | null>(null);
+  const [moduleImageUrl, setModuleImageUrl] = useState(courseModule?.image_url ?? "");
+  const [moduleVideoUrl, setModuleVideoUrl] = useState(courseModule?.video_url ?? "");
+  const [moduleAudioUrl, setModuleAudioUrl] = useState(courseModule?.audio_url ?? "");
+  const [chapterEditor, setChapterEditor] = useState<{ id: string | null; titre: string; description: string; image_url: string; video_url: string; audio_url: string; position: string } | null>(null);
   const [lessonEditor, setLessonEditor] = useState<{ chapterId: string; lessonId: string | null; draft: LessonDraft } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +94,8 @@ export default function ContentManager({
     setError(null);
 
     const result = courseModule
-      ? await supabase.from("modules").update({ titre: moduleTitle.trim(), description: moduleDescription.trim() || null }).eq("id", courseModule.id)
-      : await supabase.from("modules").insert({ formation_id: formationId, titre: moduleTitle.trim(), description: moduleDescription.trim() || null, position: 1 });
+      ? await supabase.from("modules").update({ titre: moduleTitle.trim(), description: moduleDescription.trim() || null, image_url: moduleImageUrl || null, video_url: moduleVideoUrl || null, audio_url: moduleAudioUrl || null }).eq("id", courseModule.id)
+      : await supabase.from("modules").insert({ formation_id: formationId, titre: moduleTitle.trim(), description: moduleDescription.trim() || null, image_url: moduleImageUrl || null, video_url: moduleVideoUrl || null, audio_url: moduleAudioUrl || null, position: 1 });
 
     if (result.error) {
       setError("Impossible d’enregistrer le module. Vérifiez que la migration formateur a été appliquée.");
@@ -97,8 +109,8 @@ export default function ContentManager({
 
   function openChapter(chapter?: Chapter) {
     setChapterEditor(chapter
-      ? { id: chapter.id, titre: chapter.titre, description: chapter.description ?? "", position: String(chapter.position) }
-      : { id: null, titre: "", description: "", position: String((courseModule?.chapitres.length ?? 0) + 1) });
+      ? { id: chapter.id, titre: chapter.titre, description: chapter.description ?? "", image_url: chapter.image_url ?? "", video_url: chapter.video_url ?? "", audio_url: chapter.audio_url ?? "", position: String(chapter.position) }
+      : { id: null, titre: "", description: "", image_url: "", video_url: "", audio_url: "", position: String((courseModule?.chapitres.length ?? 0) + 1) });
     setLessonEditor(null);
     setError(null);
   }
@@ -112,6 +124,9 @@ export default function ContentManager({
     const values = {
       titre: chapterEditor.titre.trim(),
       description: chapterEditor.description.trim() || null,
+      image_url: chapterEditor.image_url || null,
+      video_url: chapterEditor.video_url || null,
+      audio_url: chapterEditor.audio_url || null,
       position: Number(chapterEditor.position),
     };
     const result = chapterEditor.id
@@ -152,6 +167,7 @@ export default function ContentManager({
             titre: lesson.titre,
             description: lesson.description ?? "",
             contenu: lesson.contenu ?? "",
+            image_url: lesson.image_url ?? "",
             video_url: lesson.video_url ?? "",
             audio_url: lesson.audio_url ?? "",
             pdf_url: lesson.pdf_url ?? "",
@@ -186,6 +202,7 @@ export default function ContentManager({
       titre: lessonEditor.draft.titre.trim(),
       description: lessonEditor.draft.description.trim() || null,
       contenu: lessonEditor.draft.contenu.trim() || null,
+      image_url: lessonEditor.draft.image_url || null,
       video_url: lessonEditor.draft.video_url.trim() || null,
       audio_url: lessonEditor.draft.audio_url.trim() || null,
       pdf_url: lessonEditor.draft.pdf_url.trim() || null,
@@ -228,7 +245,7 @@ export default function ContentManager({
   return (
     <main className="min-h-screen bg-beige-100 px-5 py-8 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <Link href="/formateur" className="text-xs font-semibold uppercase tracking-[0.14em] text-olive-700 hover:text-gold-600">← Retour au tableau de bord</Link>
+        <Link href="/admin" className="text-xs font-semibold uppercase tracking-[0.14em] text-olive-700 hover:text-gold-600">← Retour au tableau de bord</Link>
         <header className="mt-6 border-b border-olive-200 pb-6">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-600">Contenu pédagogique</p>
           <h1 className="mt-2 text-4xl text-olive-800">{formationTitre}</h1>
@@ -249,6 +266,11 @@ export default function ContentManager({
             <label className={labelClass}>Titre du module<input required value={moduleTitle} onChange={(event) => setModuleTitle(event.target.value)} className={inputClass} /></label>
             <label className={labelClass}>Description<textarea rows={2} value={moduleDescription} onChange={(event) => setModuleDescription(event.target.value)} className={inputClass} /></label>
           </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            <AssetUploadField label="Image du module" kind="image" folder={`formations/${formationId}/module`} accept="image/jpeg,image/png,image/webp,image/gif" value={moduleImageUrl} onChange={setModuleImageUrl} />
+            <AssetUploadField label="Vidéo du module" kind="video" folder={`formations/${formationId}/module`} accept="video/mp4,video/webm" value={moduleVideoUrl} onChange={setModuleVideoUrl} />
+            <AssetUploadField label="Audio du module" kind="audio" folder={`formations/${formationId}/module`} accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg" value={moduleAudioUrl} onChange={setModuleAudioUrl} />
+          </div>
         </form>
 
         {courseModule && (
@@ -267,6 +289,11 @@ export default function ContentManager({
                 <label className={labelClass}>Description<input value={chapterEditor.description} onChange={(event) => setChapterEditor({ ...chapterEditor, description: event.target.value })} className={inputClass} /></label>
                 <label className={labelClass}>Position<input type="number" min="1" required value={chapterEditor.position} onChange={(event) => setChapterEditor({ ...chapterEditor, position: event.target.value })} className={inputClass} /></label>
                 <div className="flex gap-2"><button type="submit" disabled={busy} className="bg-olive-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Enregistrer</button><button type="button" onClick={() => setChapterEditor(null)} className="px-2 text-xs text-ink/60">Annuler</button></div>
+                <div className="grid gap-4 md:col-span-4 md:grid-cols-3">
+                  <AssetUploadField label="Image du chapitre" kind="image" folder={`formations/${formationId}/chapters/new`} accept="image/jpeg,image/png,image/webp,image/gif" value={chapterEditor.image_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, image_url: url } : current)} />
+                  <AssetUploadField label="Vidéo du chapitre" kind="video" folder={`formations/${formationId}/chapters/new`} accept="video/mp4,video/webm" value={chapterEditor.video_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, video_url: url } : current)} />
+                  <AssetUploadField label="Audio du chapitre" kind="audio" folder={`formations/${formationId}/chapters/new`} accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg" value={chapterEditor.audio_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, audio_url: url } : current)} />
+                </div>
               </form>
             )}
 
@@ -280,6 +307,11 @@ export default function ContentManager({
                       <label className={labelClass}>Description<input value={chapterEditor.description} onChange={(event) => setChapterEditor({ ...chapterEditor, description: event.target.value })} className={inputClass} /></label>
                       <label className={labelClass}>Position<input type="number" min="1" required value={chapterEditor.position} onChange={(event) => setChapterEditor({ ...chapterEditor, position: event.target.value })} className={inputClass} /></label>
                       <div className="flex gap-2"><button type="submit" disabled={busy} className="bg-olive-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Enregistrer</button><button type="button" onClick={() => setChapterEditor(null)} className="px-2 text-xs text-ink/60">Annuler</button></div>
+                      <div className="grid gap-4 md:col-span-4 md:grid-cols-3">
+                        <AssetUploadField label="Image du chapitre" kind="image" folder={`formations/${formationId}/chapters/${chapterEditor.id}`} accept="image/jpeg,image/png,image/webp,image/gif" value={chapterEditor.image_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, image_url: url } : current)} />
+                        <AssetUploadField label="Vidéo du chapitre" kind="video" folder={`formations/${formationId}/chapters/${chapterEditor.id}`} accept="video/mp4,video/webm" value={chapterEditor.video_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, video_url: url } : current)} />
+                        <AssetUploadField label="Audio du chapitre" kind="audio" folder={`formations/${formationId}/chapters/${chapterEditor.id}`} accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg" value={chapterEditor.audio_url} onChange={(url) => setChapterEditor((current) => current ? { ...current, audio_url: url } : current)} />
+                      </div>
                     </form>
                   ) : (
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-olive-100 pb-4">
@@ -302,6 +334,16 @@ export default function ContentManager({
                         <label className={labelClass}>Description<input value={lessonEditor.draft.description} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, description: event.target.value } })} className={inputClass} /></label>
                         <label className={`${labelClass} md:col-span-2`}>Contenu de la leçon<textarea rows={7} value={lessonEditor.draft.contenu} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, contenu: event.target.value } })} className={inputClass} /></label>
 
+                        <div className="md:col-span-2">
+                          <AssetUploadField
+                            label="Image de la leçon"
+                            kind="image"
+                            folder={`formations/${formationId}/lessons/${lessonEditor.chapterId}`}
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            value={lessonEditor.draft.image_url}
+                            onChange={(url) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, image_url: url } } : current)}
+                          />
+                        </div>
                         <div className="md:col-span-2">
                           <AssetUploadField
                             label="Vidéo"

@@ -283,7 +283,7 @@ export default function FormationsManager({ formations }: { formations: Formatio
                 {formation.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">{formation.description}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link href={`/formateur/formations/${formation.id}`} className="bg-olive-700 px-3 py-2 text-xs font-semibold text-white hover:bg-gold-600">Gérer le contenu</Link>
+                <Link href={`/admin/formations/${formation.id}`} className="bg-olive-700 px-3 py-2 text-xs font-semibold text-white hover:bg-gold-600">Gérer le contenu</Link>
                 <button type="button" disabled={busy} onClick={() => openEditFormation(formation)} className="border border-olive-300 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50 disabled:opacity-50">Modifier</button>
                 <button type="button" disabled={busy} onClick={() => togglePublished(formation)} className="border border-olive-300 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50 disabled:opacity-50">{formation.is_published ? "Dépublier" : "Publier"}</button>
                 <button type="button" disabled={busy} onClick={() => deleteFormation(formation)} className="border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Supprimer</button>

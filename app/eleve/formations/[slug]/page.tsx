@@ -35,6 +35,7 @@ type Lesson = {
   description: string | null;
   position: number;
   contenu: string | null;
+  image_url: string | null;
   video_url: string | null;
   audio_url: string | null;
   pdf_url: string | null;
@@ -45,6 +46,9 @@ type Chapter = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   position: number;
   lecons: Lesson[];
 };
@@ -53,6 +57,9 @@ type Module = {
   id: string;
   titre: string;
   description: string | null;
+  image_url: string | null;
+  video_url: string | null;
+  audio_url: string | null;
   position: number;
   chapitres: Chapter[];
 };
@@ -101,7 +108,7 @@ export default async function EleveFormationPage({
   const { data: modulesData } = await supabase
     .from("modules")
     .select(
-      "id, titre, description, position, chapitres(id, titre, description, position, lecons(id, titre, description, contenu, video_url, audio_url, pdf_url, duree_minutes, position))"
+      "id, titre, description, image_url, video_url, audio_url, position, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position))"
     )
     .eq("formation_id", formation.id)
     .order("position");
@@ -225,6 +232,13 @@ export default async function EleveFormationPage({
                         {module.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/60">{module.description}</p>}
                       </div>
                     </div>
+                    {(module.image_url || module.video_url || module.audio_url) && (
+                      <div className="mt-5 grid gap-4 md:grid-cols-2">
+                        {module.image_url && <img src={module.image_url} alt={module.titre} className="max-h-80 w-full object-cover md:col-span-2" />}
+                        {module.video_url && <video src={module.video_url} controls className="max-h-80 w-full md:col-span-2" />}
+                        {module.audio_url && <audio src={module.audio_url} controls className="w-full md:col-span-2" />}
+                      </div>
+                    )}
 
                     <div className="mt-7 space-y-4">
                       {[...(module.chapitres || [])].sort((a, b) => a.position - b.position).map((chapter) => (
@@ -236,6 +250,13 @@ export default async function EleveFormationPage({
                               {chapter.description && <p className="mt-1 text-sm leading-6 text-ink/60">{chapter.description}</p>}
                             </div>
                           </div>
+                          {(chapter.image_url || chapter.video_url || chapter.audio_url) && (
+                            <div className="mt-4 grid gap-4 md:grid-cols-2">
+                              {chapter.image_url && <img src={chapter.image_url} alt={chapter.titre} className="max-h-72 w-full object-cover md:col-span-2" />}
+                              {chapter.video_url && <video src={chapter.video_url} controls className="max-h-72 w-full md:col-span-2" />}
+                              {chapter.audio_url && <audio src={chapter.audio_url} controls className="w-full md:col-span-2" />}
+                            </div>
+                          )}
                           <div className="mt-4 space-y-3">
                             {[...(chapter.lecons || [])].sort((a, b) => a.position - b.position).map((lesson) => (
                               <article key={lesson.id} className="group border border-olive-200 bg-[#fffdf8] p-4 transition-colors hover:border-gold-500">
@@ -246,6 +267,7 @@ export default async function EleveFormationPage({
                                   </div>
                                   {lesson.duree_minutes && <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
                                 </div>
+                                {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-4 max-h-72 w-full object-cover" />}
                                 {lesson.contenu && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink/70">{lesson.contenu}</p>}
                                 <LessonProgressButton
                                   formationId={formation.id}
