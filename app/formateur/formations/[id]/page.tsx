@@ -34,6 +34,7 @@ type CourseModule = {
   image_url: string | null;
   video_url: string | null;
   audio_url: string | null;
+  position: number;
   chapitres: Chapter[];
 };
 
@@ -58,27 +59,25 @@ export default async function FormateurFormationContentPage({
 
   if (!formation) notFound();
 
-  const { data: moduleData } = await supabase
+  const { data: modulesData } = await supabase
     .from("modules")
-    .select("id, titre, description, image_url, video_url, audio_url, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
+    .select("id, titre, description, image_url, video_url, audio_url, position, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
     .eq("formation_id", formation.id)
-    .maybeSingle();
+    .order("position");
 
-  const courseModule = moduleData
-    ? ({
-        ...moduleData,
-        chapitres: ((moduleData.chapitres ?? []) as Chapter[]).map((chapter) => ({
+  const courseModules = ((modulesData ?? []) as unknown as CourseModule[]).map((courseModule) => ({
+    ...courseModule,
+    chapitres: ((courseModule.chapitres ?? []) as Chapter[]).map((chapter) => ({
           ...chapter,
           lecons: chapter.lecons ?? [],
         })),
-      } as CourseModule)
-    : null;
+  }));
 
   return (
     <ContentManager
       formationId={formation.id}
       formationTitre={formation.titre}
-      courseModule={courseModule}
+      courseModules={courseModules}
     />
   );
 }

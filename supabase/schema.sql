@@ -77,7 +77,7 @@ create table public.inscriptions (
 -- 6. Contenu pédagogique -----------------------------------------------
 create table public.cours (
   id uuid primary key default gen_random_uuid(),
-  formation_id uuid not null unique references public.formations(id) on delete cascade,
+  formation_id uuid not null references public.formations(id) on delete cascade,
   titre text not null,
   description text,
   created_at timestamptz not null default now(),

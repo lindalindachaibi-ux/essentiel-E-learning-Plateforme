@@ -234,7 +234,7 @@ export default async function EleveFormationPage({
                     </div>
                     {(module.image_url || module.video_url || module.audio_url) && (
                       <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        {module.image_url && <img src={module.image_url} alt={module.titre} className="max-h-80 w-full object-cover md:col-span-2" />}
+                        {module.image_url && <img src={module.image_url} alt={module.titre} className="max-h-80 w-full object-contain md:col-span-2" />}
                         {module.video_url && <video src={module.video_url} controls className="max-h-80 w-full md:col-span-2" />}
                         {module.audio_url && <audio src={module.audio_url} controls className="w-full md:col-span-2" />}
                       </div>
@@ -252,23 +252,29 @@ export default async function EleveFormationPage({
                           </div>
                           {(chapter.image_url || chapter.video_url || chapter.audio_url) && (
                             <div className="mt-4 grid gap-4 md:grid-cols-2">
-                              {chapter.image_url && <img src={chapter.image_url} alt={chapter.titre} className="max-h-72 w-full object-cover md:col-span-2" />}
+                              {chapter.image_url && <img src={chapter.image_url} alt={chapter.titre} className="max-h-72 w-full object-contain md:col-span-2" />}
                               {chapter.video_url && <video src={chapter.video_url} controls className="max-h-72 w-full md:col-span-2" />}
                               {chapter.audio_url && <audio src={chapter.audio_url} controls className="w-full md:col-span-2" />}
                             </div>
                           )}
                           <div className="mt-4 space-y-3">
                             {[...(chapter.lecons || [])].sort((a, b) => a.position - b.position).map((lesson) => (
-                              <article key={lesson.id} className="group border border-olive-200 bg-[#fffdf8] p-4 transition-colors hover:border-gold-500">
+                              <article key={lesson.id} className="group border border-olive-200 bg-[#fffdf8] p-5 transition-colors hover:border-gold-500 md:p-6">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                   <div>
-                                    <h5 className="text-base font-semibold text-olive-800">{lesson.titre}</h5>
-                                    {lesson.description && <p className="mt-1 text-sm leading-6 text-ink/60">{lesson.description}</p>}
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Leçon {lesson.position}</p>
+                                    <h5 className="mt-1 font-serif text-2xl font-semibold leading-tight text-olive-900">{lesson.titre}</h5>
+                                    {lesson.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/60">{lesson.description}</p>}
                                   </div>
                                   {lesson.duree_minutes && <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
                                 </div>
-                                {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-4 max-h-72 w-full object-cover" />}
-                                {lesson.contenu && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink/70">{lesson.contenu}</p>}
+                                {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-5 max-h-72 w-full object-contain" />}
+                                {lesson.contenu && (
+                                  <div className="mt-5 border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
+                                    <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
+                                    <div className="max-w-3xl whitespace-pre-line text-[15px] leading-8 text-ink/75">{lesson.contenu}</div>
+                                  </div>
+                                )}
                                 <LessonProgressButton
                                   formationId={formation.id}
                                   lessonId={lesson.id}

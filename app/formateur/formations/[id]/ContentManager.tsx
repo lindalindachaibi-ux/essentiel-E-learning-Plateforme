@@ -38,6 +38,7 @@ type CourseModule = {
   image_url: string | null;
   video_url: string | null;
   audio_url: string | null;
+  position: number;
   chapitres: Chapter[];
 };
 
@@ -70,23 +71,52 @@ const EMPTY_LESSON: LessonDraft = {
 export default function ContentManager({
   formationId,
   formationTitre,
-  courseModule,
+  courseModules,
 }: {
   formationId: string;
   formationTitre: string;
-  courseModule: CourseModule | null;
+  courseModules: CourseModule[];
 }) {
   const router = useRouter();
   const supabase = createClient();
-  const [moduleTitle, setModuleTitle] = useState(courseModule?.titre ?? formationTitre);
-  const [moduleDescription, setModuleDescription] = useState(courseModule?.description ?? "");
-  const [moduleImageUrl, setModuleImageUrl] = useState(courseModule?.image_url ?? "");
-  const [moduleVideoUrl, setModuleVideoUrl] = useState(courseModule?.video_url ?? "");
-  const [moduleAudioUrl, setModuleAudioUrl] = useState(courseModule?.audio_url ?? "");
+  const [selectedModuleId, setSelectedModuleId] = useState<string | null>(courseModules[0]?.id ?? null);
+  const [moduleTitle, setModuleTitle] = useState(courseModules[0]?.titre ?? formationTitre);
+  const [moduleDescription, setModuleDescription] = useState(courseModules[0]?.description ?? "");
+  const [moduleImageUrl, setModuleImageUrl] = useState(courseModules[0]?.image_url ?? "");
+  const [moduleVideoUrl, setModuleVideoUrl] = useState(courseModules[0]?.video_url ?? "");
+  const [moduleAudioUrl, setModuleAudioUrl] = useState(courseModules[0]?.audio_url ?? "");
+  const [expandedModuleId, setExpandedModuleId] = useState<string | null>(courseModules[0]?.id ?? null);
   const [chapterEditor, setChapterEditor] = useState<{ id: string | null; titre: string; description: string; image_url: string; video_url: string; audio_url: string; position: string } | null>(null);
   const [lessonEditor, setLessonEditor] = useState<{ chapterId: string; lessonId: string | null; draft: LessonDraft } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const courseModule = courseModules.find((module) => module.id === selectedModuleId) ?? null;
+
+  function selectModule(module: CourseModule) {
+    setSelectedModuleId(module.id);
+    setExpandedModuleId(module.id);
+    setModuleTitle(module.titre);
+    setModuleDescription(module.description ?? "");
+    setModuleImageUrl(module.image_url ?? "");
+    setModuleVideoUrl(module.video_url ?? "");
+    setModuleAudioUrl(module.audio_url ?? "");
+    setChapterEditor(null);
+    setLessonEditor(null);
+    setError(null);
+  }
+
+  function startNewModule() {
+    setSelectedModuleId(null);
+    setExpandedModuleId(null);
+    setModuleTitle("");
+    setModuleDescription("");
+    setModuleImageUrl("");
+    setModuleVideoUrl("");
+    setModuleAudioUrl("");
+    setChapterEditor(null);
+    setLessonEditor(null);
+    setError(null);
+  }
 
   async function saveModule(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,7 +125,7 @@ export default function ContentManager({
 
     const result = courseModule
       ? await supabase.from("modules").update({ titre: moduleTitle.trim(), description: moduleDescription.trim() || null, image_url: moduleImageUrl || null, video_url: moduleVideoUrl || null, audio_url: moduleAudioUrl || null }).eq("id", courseModule.id)
-      : await supabase.from("modules").insert({ formation_id: formationId, titre: moduleTitle.trim(), description: moduleDescription.trim() || null, image_url: moduleImageUrl || null, video_url: moduleVideoUrl || null, audio_url: moduleAudioUrl || null, position: 1 });
+      : await supabase.from("modules").insert({ formation_id: formationId, titre: moduleTitle.trim(), description: moduleDescription.trim() || null, image_url: moduleImageUrl || null, video_url: moduleVideoUrl || null, audio_url: moduleAudioUrl || null, position: courseModules.length + 1 }).select("id").single();
 
     if (result.error) {
       setError("Impossible d’enregistrer le module. Vérifiez que la migration formateur a été appliquée.");
@@ -103,6 +133,10 @@ export default function ContentManager({
       return;
     }
 
+    if (!courseModule && result.data) {
+      setSelectedModuleId(result.data.id);
+      setExpandedModuleId(result.data.id);
+    }
     setBusy(false);
     router.refresh();
   }
@@ -254,10 +288,38 @@ export default function ContentManager({
 
         {error && <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
+        <section className="mt-8 border border-olive-200 bg-white/70 p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Modules de la formation</p>
+              <h2 className="mt-1 text-2xl text-olive-800">{courseModules.length} module{courseModules.length > 1 ? "s" : ""}</h2>
+            </div>
+            <button type="button" disabled={busy} onClick={startNewModule} className="bg-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-gold-600 disabled:opacity-50">+ Ajouter un module</button>
+          </div>
+          {courseModules.length > 0 && (
+            <div className="mt-5 space-y-2">
+              {[...courseModules].sort((a, b) => a.position - b.position).map((module) => {
+                const isExpanded = expandedModuleId === module.id;
+                return (
+                  <div key={module.id} className="flex items-center justify-between gap-3 border border-olive-200 bg-[#fffdf8] px-4 py-3">
+                    <button type="button" onClick={() => selectModule(module)} className="min-w-0 flex-1 text-left">
+                      <span className="mr-3 text-xs font-semibold text-gold-600">Module {module.position}</span>
+                      <span className="text-sm font-semibold text-olive-800">{module.titre}</span>
+                    </button>
+                    <button type="button" aria-label={isExpanded ? `Fermer ${module.titre}` : `Ouvrir ${module.titre}`} onClick={() => { selectModule(module); setExpandedModuleId(isExpanded ? null : module.id); }} className="px-2 text-xl leading-none text-olive-700 hover:text-gold-600">
+                      {isExpanded ? "⌃" : "⌄"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <form onSubmit={saveModule} className="mt-8 border border-olive-200 bg-white/70 p-5 md:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Module principal</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">{courseModule ? `Module ${courseModule.position}` : "Nouveau module"}</p>
               <h2 className="mt-1 text-2xl text-olive-800">{courseModule ? "Modifier le module" : "Créer le module"}</h2>
             </div>
             <button type="submit" disabled={busy || !moduleTitle.trim()} className="bg-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-gold-600 disabled:opacity-50">{busy ? "Enregistrement..." : courseModule ? "Enregistrer" : "Créer le module"}</button>
@@ -273,7 +335,7 @@ export default function ContentManager({
           </div>
         </form>
 
-        {courseModule && (
+        {courseModule && expandedModuleId === courseModule.id && (
           <section className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-olive-200 pb-4">
               <div>
