@@ -18,7 +18,7 @@ const articles: Article[] = [
     ],
   },
   {
-    title: "Objet des présentes CGV",
+    title: "Objet des présentes CGV importantes",
     paragraphs: ["Les présentes Conditions Générales de Vente définissent les droits et obligations d’Essenti’Elle et de ses clients ou stagiaires dans le cadre de la vente de prestations proposées par le Centre, notamment :"],
     items: [
       "Prestations de massage, relaxation, bien-être et soins corporels relevant des activités légalement exercées par le Centre ;",
