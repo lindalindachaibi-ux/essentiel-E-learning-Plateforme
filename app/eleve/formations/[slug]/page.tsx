@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/server";
+import CourseContentViewer from "./CourseContentViewer";
 import Quiz from "./Quiz";
 import LessonProgressButton from "./LessonProgressButton";
+import LessonContent from "../../../../components/LessonContent";
 
 type QuizOption = {
   id: string;
@@ -129,6 +131,16 @@ export default async function EleveFormationPage({
 
   const modules = (modulesData ?? []) as unknown as Module[];
   const completedLessonIds = new Set((lessonProgress ?? []).map((item) => item.lecon_id));
+  const orderedModules = [...modules].sort((a, b) => a.position - b.position);
+  const lessonNavigation = orderedModules.flatMap((module) =>
+    [...(module.chapitres || [])]
+      .sort((a, b) => a.position - b.position)
+      .flatMap((chapter) =>
+        [...(chapter.lecons || [])]
+          .sort((a, b) => a.position - b.position)
+          .map((lesson) => ({ lesson, module, chapter }))
+      )
+  );
   const courseModules = (courseData?.formation_modules ?? []) as unknown as CourseModule[];
   const quizzesByChapter = new Map<number, CourseQuiz[]>();
   courseModules.forEach((courseModule) => {
@@ -139,6 +151,7 @@ export default async function EleveFormationPage({
         : [];
     if (moduleQuizzes.length) quizzesByChapter.set(courseModule.position, moduleQuizzes);
   });
+  const quizGroups = [...quizzesByChapter.entries()].map(([modulePosition, quizzes]) => ({ modulePosition, quizzes }));
 
   return (
     <main className="min-h-screen bg-[#e7e9df] px-5 py-8 lg:px-8">
@@ -184,7 +197,14 @@ export default async function EleveFormationPage({
           </div>
         </section>
 
-        <section className="mt-10 grid gap-8 lg:grid-cols-[240px_1fr] lg:items-start">
+        <CourseContentViewer
+          formationId={formation.id}
+          modules={orderedModules}
+          completedLessonIds={[...completedLessonIds]}
+          quizGroups={quizGroups}
+        />
+
+        <section className="hidden">
           <aside className="border border-olive-300/70 bg-[#f9f8f0] p-5 shadow-[0_12px_30px_rgba(48,53,43,0.06)] lg:sticky lg:top-6">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">Dans ce cours</p>
             <h2 className="mt-2 text-xl text-olive-800">Programme</h2>
@@ -218,23 +238,25 @@ export default async function EleveFormationPage({
               </p>
             ) : (
               <div className="mt-6 space-y-5">
-                {modules.map((module) => (
+                {orderedModules.map((module) => (
                   <article
                     id={`module-${module.id}`}
                     key={module.id}
                     className="scroll-mt-6 border border-olive-300/70 bg-[#fffdf8] p-6 shadow-[0_10px_30px_rgba(48,53,43,0.07)] transition-shadow hover:shadow-[0_16px_38px_rgba(48,53,43,0.12)] md:p-8"
                   >
-                    <div className="flex gap-4">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-olive-900 font-serif text-xl text-[#f0d18d]">{module.position}</span>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Module {module.position}</p>
-                        <h3 className="mt-1 text-2xl text-olive-900">{module.titre}</h3>
-                        {module.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/60">{module.description}</p>}
+                    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(240px,0.7fr)] md:items-center">
+                      <div className="flex gap-4">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-olive-900 font-serif text-xl text-[#f0d18d]">{module.position}</span>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Module {module.position}</p>
+                          <h3 className="mt-1 font-serif text-3xl font-bold text-olive-900">{module.titre}</h3>
+                          {module.description && <p className="mt-2 max-w-3xl text-sm leading-7 text-ink/60">{module.description}</p>}
+                        </div>
                       </div>
+                      {module.image_url && <img src={module.image_url} alt={module.titre} className="max-h-56 w-full object-contain" />}
                     </div>
                     {(module.image_url || module.video_url || module.audio_url) && (
                       <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        {module.image_url && <img src={module.image_url} alt={module.titre} className="max-h-80 w-full object-contain md:col-span-2" />}
                         {module.video_url && <video src={module.video_url} controls className="max-h-80 w-full md:col-span-2" />}
                         {module.audio_url && <audio src={module.audio_url} controls className="w-full md:col-span-2" />}
                       </div>
@@ -243,50 +265,77 @@ export default async function EleveFormationPage({
                     <div className="mt-7 space-y-4">
                       {[...(module.chapitres || [])].sort((a, b) => a.position - b.position).map((chapter) => (
                         <section key={chapter.id} className="border border-olive-200 bg-[#f2f3eb] p-5">
-                          <div className="flex items-start gap-3">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#ead6a6] text-xs font-semibold text-olive-900">{chapter.position}</span>
-                            <div>
-                              <h4 className="text-xl text-olive-900">{chapter.titre}</h4>
-                              {chapter.description && <p className="mt-1 text-sm leading-6 text-ink/60">{chapter.description}</p>}
+                          <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)] md:items-center">
+                            <div className="flex items-start gap-3">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#ead6a6] text-xs font-semibold text-olive-900">{chapter.position}</span>
+                              <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-gold-600">Chapitre {chapter.position}</p>
+                                <h4 className="mt-1 font-serif text-2xl font-bold text-olive-900">{chapter.titre}</h4>
+                                {chapter.description && <p className="mt-1 text-sm leading-7 text-ink/60">{chapter.description}</p>}
+                              </div>
                             </div>
+                            {chapter.image_url && <img src={chapter.image_url} alt={chapter.titre} className="max-h-48 w-full object-contain" />}
                           </div>
                           {(chapter.image_url || chapter.video_url || chapter.audio_url) && (
                             <div className="mt-4 grid gap-4 md:grid-cols-2">
-                              {chapter.image_url && <img src={chapter.image_url} alt={chapter.titre} className="max-h-72 w-full object-contain md:col-span-2" />}
                               {chapter.video_url && <video src={chapter.video_url} controls className="max-h-72 w-full md:col-span-2" />}
                               {chapter.audio_url && <audio src={chapter.audio_url} controls className="w-full md:col-span-2" />}
                             </div>
                           )}
                           <div className="mt-4 space-y-3">
-                            {[...(chapter.lecons || [])].sort((a, b) => a.position - b.position).map((lesson) => (
-                              <article key={lesson.id} className="group border border-olive-200 bg-[#fffdf8] p-5 transition-colors hover:border-gold-500 md:p-6">
+                            {[...(chapter.lecons || [])].sort((a, b) => a.position - b.position).map((lesson) => {
+                              const currentLessonIndex = lessonNavigation.findIndex((item) => item.lesson.id === lesson.id);
+                              const previousLesson = currentLessonIndex > 0 ? lessonNavigation[currentLessonIndex - 1] : null;
+                              const nextLesson = currentLessonIndex >= 0 && currentLessonIndex < lessonNavigation.length - 1 ? lessonNavigation[currentLessonIndex + 1] : null;
+
+                              return (
+                              <article id={`lesson-${lesson.id}`} key={lesson.id} className="group scroll-mt-8 border border-olive-200 bg-[#fffdf8] p-5 transition-colors hover:border-gold-500 md:p-6">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                   <div>
                                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Leçon {lesson.position}</p>
-                                    <h5 className="mt-1 font-serif text-2xl font-semibold leading-tight text-olive-900">{lesson.titre}</h5>
+                                    <h5 className="mt-1 font-serif text-2xl font-bold leading-tight text-olive-900">{lesson.titre}</h5>
                                     {lesson.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/60">{lesson.description}</p>}
                                   </div>
                                   {lesson.duree_minutes && <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
                                 </div>
-                                {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-5 max-h-72 w-full object-contain" />}
-                                {lesson.contenu && (
-                                  <div className="mt-5 border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
-                                    <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-                                    <div className="max-w-3xl whitespace-pre-line text-[15px] leading-8 text-ink/75">{lesson.contenu}</div>
-                                  </div>
-                                )}
-                                <LessonProgressButton
-                                  formationId={formation.id}
-                                  lessonId={lesson.id}
-                                  completed={completedLessonIds.has(lesson.id)}
-                                />
-                                <div className="mt-4 flex flex-wrap gap-2 border-t border-olive-100 pt-3">
-                                  {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Vidéo ↗</a>}
-                                  {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">Audio ↗</a>}
-                                  {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 hover:border-gold-500 hover:text-gold-600">PDF ↗</a>}
+                                <div className={`mt-5 grid gap-6 ${lesson.image_url ? "md:grid-cols-[minmax(0,1fr)_minmax(240px,0.75fr)] md:items-start" : "grid-cols-1"}`}>
+                                  {lesson.contenu && (
+                                    <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
+                                      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
+                                      <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+                                    </div>
+                                  )}
+                                  {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="max-h-72 w-full object-contain" />}
                                 </div>
+                                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-olive-100 pt-4">
+                                  <LessonProgressButton
+                                    formationId={formation.id}
+                                    lessonId={lesson.id}
+                                    completed={completedLessonIds.has(lesson.id)}
+                                  />
+                                  {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-700 bg-olive-700 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:border-gold-600 hover:bg-gold-600">Vidéo ↗</a>}
+                                  {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-gold-600 bg-gold-50 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-900 transition-colors hover:bg-gold-200">Audio ↗</a>}
+                                  {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-300 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-800 transition-colors hover:border-gold-600 hover:text-gold-700">PDF ↗</a>}
+                                </div>
+                                <nav aria-label={`Navigation de la leçon ${lesson.titre}`} className="mt-5 grid gap-3 border-t border-olive-100 pt-4 sm:grid-cols-2">
+                                  {previousLesson ? (
+                                    <a href={`#lesson-${previousLesson.lesson.id}`} className="border border-olive-200 px-4 py-3 text-left transition-colors hover:border-gold-500 hover:bg-gold-50">
+                                      <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-gold-600">← Précédent</span>
+                                      <span className="mt-1 block text-sm font-bold text-olive-800">{previousLesson.lesson.titre}</span>
+                                      <span className="mt-1 block text-[10px] text-ink/50">Module {previousLesson.module.position} · Chapitre {previousLesson.chapter.position}</span>
+                                    </a>
+                                  ) : <span />}
+                                  {nextLesson && (
+                                    <a href={`#lesson-${nextLesson.lesson.id}`} className="border border-olive-700 bg-olive-700 px-4 py-3 text-right transition-colors hover:border-gold-600 hover:bg-gold-600">
+                                      <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#f0d18d]">Suivant →</span>
+                                      <span className="mt-1 block text-sm font-bold text-white">{nextLesson.lesson.titre}</span>
+                                      <span className="mt-1 block text-[10px] text-white/70">Module {nextLesson.module.position} · Chapitre {nextLesson.chapter.position}</span>
+                                    </a>
+                                  )}
+                                </nav>
                               </article>
-                            ))}
+                              );
+                            })}
                           </div>
                           {(quizzesByChapter.get(chapter.position) ?? []).map((quiz) => (
                             <Quiz

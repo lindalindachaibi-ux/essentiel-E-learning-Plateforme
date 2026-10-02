@@ -46,13 +46,13 @@ export default function LessonProgressButton({
   }
 
   return (
-    <div className="mt-4">
+    <div>
       <button
         type="button"
         aria-pressed={completed}
         disabled={loading}
         onClick={toggleCompletion}
-        className="inline-flex items-center gap-2 border border-olive-200 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 transition-colors hover:border-gold-500 disabled:opacity-50"
+        className={`inline-flex items-center gap-2 border-2 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors disabled:opacity-50 ${completed ? "border-olive-700 bg-olive-700 text-white hover:border-gold-600 hover:bg-gold-600" : "border-gold-600 bg-gold-50 text-olive-900 hover:bg-gold-200"}`}
       >
         <span aria-hidden="true">{completed ? "✓" : "○"}</span>
         {loading ? "Enregistrement..." : completed ? "Leçon terminée" : "Marquer comme terminée"}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/client";
 import AssetUploadField from "../../AssetUploadField";
+import LessonContentEditor from "../../../../components/LessonContentEditor";
 
 type Lesson = {
   id: string;
@@ -394,7 +395,7 @@ export default function ContentManager({
                       <div className="mt-4 grid gap-4 md:grid-cols-2">
                         <label className={labelClass}>Titre<input required value={lessonEditor.draft.titre} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, titre: event.target.value } })} className={inputClass} /></label>
                         <label className={labelClass}>Description<input value={lessonEditor.draft.description} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, description: event.target.value } })} className={inputClass} /></label>
-                        <label className={`${labelClass} md:col-span-2`}>Contenu de la leçon<textarea rows={7} value={lessonEditor.draft.contenu} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, contenu: event.target.value } })} className={inputClass} /></label>
+                        <LessonContentEditor value={lessonEditor.draft.contenu} onChange={(contenu) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, contenu } } : current)} />
 
                         <div className="md:col-span-2">
                           <AssetUploadField
