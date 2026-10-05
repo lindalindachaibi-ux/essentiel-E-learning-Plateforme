@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Quiz from "./Quiz";
 import LessonProgressButton from "./LessonProgressButton";
 import LessonContent from "../../../../components/LessonContent";
@@ -14,6 +14,7 @@ type QuizOption = {
 type QuizQuestion = {
   id: string;
   question: string;
+  type: "unique" | "multiple";
   position: number;
   quiz_options: QuizOption[];
 };
@@ -67,6 +68,7 @@ type LessonItem = {
 };
 
 type QuizGroup = {
+  moduleId: string | null;
   modulePosition: number;
   quizzes: CourseQuiz[];
 };
@@ -94,9 +96,16 @@ export default function CourseContentViewer({
         )
     );
   const [currentIndex, setCurrentIndex] = useState(0);
-    const [showLessonContent, setShowLessonContent] = useState(false);
+  const [showLessonContent, setShowLessonContent] = useState(false);
+  const [pendingQuizId, setPendingQuizId] = useState<string | null>(null);
   const current = lessonNavigation[currentIndex];
   const completedIds = new Set(completedLessonIds);
+
+  useEffect(() => {
+    if (!pendingQuizId) return;
+    document.getElementById(`quiz-${pendingQuizId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setPendingQuizId(null);
+  }, [currentIndex, pendingQuizId]);
 
   if (!current) {
     return (
@@ -108,13 +117,34 @@ export default function CourseContentViewer({
 
   const previousLesson = lessonNavigation[currentIndex - 1];
   const nextLesson = lessonNavigation[currentIndex + 1];
-  const chapterQuizzes = quizGroups.find((group) => group.modulePosition === current.module.position)?.quizzes ?? [];
+  const currentModuleLessonIndices = lessonNavigation.flatMap((item, index) =>
+    item.module.id === current.module.id ? [index] : []
+  );
+  const allCurrentModuleLessonsCompleted = currentModuleLessonIndices.every((index) =>
+    completedIds.has(lessonNavigation[index].lesson.id)
+  );
+  const isLastLessonOfModule = currentModuleLessonIndices[currentModuleLessonIndices.length - 1] === currentIndex;
+  const chapterQuizzes = quizGroups.find((group) => group.moduleId === current.module.id)
+    ?.quizzes
+    ?? quizGroups.find((group) => group.modulePosition === current.module.position)?.quizzes
+    ?? [];
   const { lesson, module, chapter } = current;
 
   function goToLesson(index: number) {
     setCurrentIndex(index);
     setShowLessonContent(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openQuiz(moduleId: string, quizId: string) {
+    const moduleLessonIndices = lessonNavigation.flatMap((item, index) =>
+      item.module.id === moduleId ? [index] : []
+    );
+    const lastLessonIndex = moduleLessonIndices[moduleLessonIndices.length - 1];
+    if (lastLessonIndex === undefined) return;
+    setCurrentIndex(lastLessonIndex);
+    setShowLessonContent(false);
+    setPendingQuizId(quizId);
   }
 
   return (
@@ -125,22 +155,49 @@ export default function CourseContentViewer({
         <nav aria-label="Modules de la formation" className="mt-4 space-y-2">
           {[...modules].sort((a, b) => a.position - b.position).map((courseModule) => {
             const moduleIndex = lessonNavigation.findIndex((item) => item.module.id === courseModule.id);
+            const courseModuleLessons = lessonNavigation.filter((item) => item.module.id === courseModule.id);
+            const allModuleLessonsCompleted = courseModuleLessons.length > 0
+              && courseModuleLessons.every((item) => completedIds.has(item.lesson.id));
             const active = current.module.id === courseModule.id;
             const chapterCount = courseModule.chapitres?.length ?? 0;
+            const moduleQuizzes = quizGroups.find((group) => group.moduleId === courseModule.id)
+              ?.quizzes
+              ?? quizGroups.find((group) => group.modulePosition === courseModule.position)?.quizzes
+              ?? [];
 
             return (
-              <button
-                key={courseModule.id}
-                type="button"
-                disabled={moduleIndex < 0}
-                onClick={() => moduleIndex >= 0 && goToLesson(moduleIndex)}
-                aria-current={active ? "step" : undefined}
-                className={`w-full border-l-2 px-3 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-gold-500 bg-white" : "border-olive-200 hover:border-gold-500 hover:bg-white/70"}`}
-              >
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-gold-600">Module {courseModule.position}</span>
-                <span className="mt-1 block text-sm font-semibold text-olive-900">{courseModule.titre}</span>
-                <span className="mt-1 block text-xs text-ink/55">{chapterCount} chapitre{chapterCount > 1 ? "s" : ""}</span>
-              </button>
+              <div key={courseModule.id}>
+                <button
+                  type="button"
+                  disabled={moduleIndex < 0}
+                  onClick={() => moduleIndex >= 0 && goToLesson(moduleIndex)}
+                  aria-current={active ? "step" : undefined}
+                  className={`w-full border-l-2 px-3 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-gold-500 bg-white" : "border-olive-200 hover:border-gold-500 hover:bg-white/70"}`}
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-gold-600">Module {courseModule.position}</span>
+                  <span className="mt-1 block text-sm font-semibold text-olive-900">{courseModule.titre}</span>
+                  <span className="mt-1 block text-xs text-ink/55">{chapterCount} chapitre{chapterCount > 1 ? "s" : ""}</span>
+                </button>
+                {moduleQuizzes.map((quiz) => (
+                  <button
+                    key={quiz.id}
+                    type="button"
+                    disabled={moduleIndex < 0 || !allModuleLessonsCompleted}
+                    onClick={() => openQuiz(courseModule.id, quiz.id)}
+                    className="ml-3 mt-1 flex w-[calc(100%-0.75rem)] items-start gap-2 border-l-2 border-gold-500 bg-white/70 px-3 py-2 text-left transition-colors hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span aria-hidden="true" className="mt-px text-gold-600">◇</span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-olive-800">Quiz · {quiz.titre}</span>
+                      <span className="mt-1 block text-[10px] text-ink/55">
+                        {allModuleLessonsCompleted
+                          ? `Réussite à ${quiz.score_passage} %`
+                          : "Terminez toutes les leçons pour débloquer"}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
             );
           })}
         </nav>
@@ -199,7 +256,7 @@ export default function CourseContentViewer({
             completed={completedIds.has(lesson.id)}
           />
           {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-gold-600 bg-gold-50 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-900 transition-colors hover:bg-gold-200">Audio ↗</a>}
-          {lesson.contenu && (
+          {lesson.video_url && lesson.contenu && (
             <button
               type="button"
               aria-expanded={showLessonContent}
@@ -213,7 +270,7 @@ export default function CourseContentViewer({
           {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-300 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-800 transition-colors hover:border-gold-600 hover:text-gold-700">PDF ↗</a>}
         </div>
 
-        {showLessonContent && lesson.contenu && (
+        {lesson.contenu && (!lesson.video_url || showLessonContent) && (
           <div id={`lesson-content-${lesson.id}`} className="mt-6">
             {lesson.image_url ? (
               <div className="grid gap-6 md:grid-cols-2 md:items-start">
@@ -233,19 +290,25 @@ export default function CourseContentViewer({
         )}
         {!lesson.contenu && lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-6 max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />}
 
-        {chapterQuizzes.map((quiz) => (
-          <Quiz
-            key={quiz.id}
-            quizId={quiz.id}
-            titre={quiz.titre}
-            scorePassage={quiz.score_passage}
-            questions={[...quiz.quiz_questions]
-              .sort((a, b) => a.position - b.position)
-              .map((question) => ({
-                ...question,
-                quiz_options: [...question.quiz_options].sort((a, b) => a.position - b.position),
-              }))}
-          />
+        {isLastLessonOfModule && !allCurrentModuleLessonsCompleted && chapterQuizzes.length > 0 && (
+          <p className="mt-7 border-l-2 border-gold-500 bg-[#f7f6ef] px-4 py-3 text-sm text-ink/70">
+            Terminez toutes les leçons de ce module pour accéder au quiz.
+          </p>
+        )}
+        {isLastLessonOfModule && allCurrentModuleLessonsCompleted && chapterQuizzes.map((quiz) => (
+          <div key={quiz.id} id={`quiz-${quiz.id}`} className="scroll-mt-6">
+            <Quiz
+              quizId={quiz.id}
+              titre={quiz.titre}
+              scorePassage={quiz.score_passage}
+              questions={[...quiz.quiz_questions]
+                .sort((a, b) => a.position - b.position)
+                .map((question) => ({
+                  ...question,
+                  quiz_options: [...question.quiz_options].sort((a, b) => a.position - b.position),
+                }))}
+            />
+          </div>
         ))}
 
         <nav aria-label="Navigation de la formation" className="mt-6 grid gap-3 border-t border-olive-100 pt-5 sm:grid-cols-2">

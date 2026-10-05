@@ -15,6 +15,7 @@ type QuizOption = {
 type QuizQuestion = {
   id: string;
   question: string;
+  type: "unique" | "multiple";
   position: number;
   quiz_options: QuizOption[];
 };
@@ -27,8 +28,16 @@ type CourseQuiz = {
 };
 
 type CourseModule = {
+  id: string;
+  source_module_id: string | null;
   position: number;
   module_quizzes: CourseQuiz | CourseQuiz[] | null;
+};
+
+type QuizGroup = {
+  moduleId: string | null;
+  modulePosition: number;
+  quizzes: CourseQuiz[];
 };
 
 type Lesson = {
@@ -115,13 +124,12 @@ export default async function EleveFormationPage({
     .eq("formation_id", formation.id)
     .order("position");
 
-  const { data: courseData } = await supabase
-    .from("cours")
-    .select(
-      "formation_modules(position, module_quizzes(id, titre, score_passage, quiz_questions(id, question, position, quiz_options(id, libelle, position))))"
-    )
-    .eq("formation_id", formation.id)
-    .maybeSingle();
+  const { data: quizData, error: courseError } = await supabase.rpc("get_student_module_quizzes", {
+    p_formation_id: formation.id,
+  });
+  if (courseError) {
+    console.error("Erreur de chargement des quiz élève:", courseError.message, courseError.code);
+  }
 
   const { data: lessonProgress } = await supabase
     .from("lesson_progress")
@@ -141,17 +149,8 @@ export default async function EleveFormationPage({
           .map((lesson) => ({ lesson, module, chapter }))
       )
   );
-  const courseModules = (courseData?.formation_modules ?? []) as unknown as CourseModule[];
-  const quizzesByChapter = new Map<number, CourseQuiz[]>();
-  courseModules.forEach((courseModule) => {
-    const moduleQuizzes = Array.isArray(courseModule.module_quizzes)
-      ? courseModule.module_quizzes
-      : courseModule.module_quizzes
-        ? [courseModule.module_quizzes]
-        : [];
-    if (moduleQuizzes.length) quizzesByChapter.set(courseModule.position, moduleQuizzes);
-  });
-  const quizGroups = [...quizzesByChapter.entries()].map(([modulePosition, quizzes]) => ({ modulePosition, quizzes }));
+  const quizGroups = (quizData ?? []) as unknown as QuizGroup[];
+  const quizzesByChapter = new Map(quizGroups.map((group) => [group.modulePosition, group.quizzes]));
 
   return (
     <main className="min-h-screen bg-[#e7e9df] px-5 py-8 lg:px-8">
@@ -203,6 +202,12 @@ export default async function EleveFormationPage({
           completedLessonIds={[...completedLessonIds]}
           quizGroups={quizGroups}
         />
+        {courseError && (
+          <p role="status" className="mt-4 border border-gold-300 bg-white/80 px-4 py-3 text-sm text-ink/70">
+            Les quiz ne sont pas disponibles pour le moment. La configuration Supabase des quiz doit être vérifiée par l’administration.
+            {process.env.NODE_ENV === "development" && <span className="mt-2 block break-words font-mono text-xs">{courseError.message}</span>}
+          </p>
+        )}
 
         <section className="hidden">
           <aside className="border border-olive-300/70 bg-[#f9f8f0] p-5 shadow-[0_12px_30px_rgba(48,53,43,0.06)] lg:sticky lg:top-6">

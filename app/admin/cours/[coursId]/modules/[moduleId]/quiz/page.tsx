@@ -1,0 +1,61 @@
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "../../../../../../../lib/supabase/server";
+import QuizEditor from "./QuizEditor";
+
+type QuizDraft = {
+  id: string;
+  titre: string;
+  score_passage: number;
+  questions: {
+    id: string;
+    enonce: string;
+    type: "unique" | "multiple";
+    explication: string | null;
+    options: { id: string; texte: string; est_correcte: boolean }[];
+  }[];
+};
+
+export default async function AdminQuizPage({
+  params,
+}: {
+  params: { coursId: string; moduleId: string };
+}) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=/admin/cours/${params.coursId}/modules/${params.moduleId}/quiz`);
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role !== "admin" && profile?.role !== "formateur") redirect("/admin");
+
+  const { data: module } = await supabase
+    .from("formation_modules")
+    .select("id, titre, cours_id")
+    .eq("id", params.moduleId)
+    .eq("cours_id", params.coursId)
+    .maybeSingle();
+  if (!module) notFound();
+
+  const { data: cours } = await supabase
+    .from("cours")
+    .select("id, titre, formation_id")
+    .eq("id", params.coursId)
+    .maybeSingle();
+  if (!cours) notFound();
+
+  const { data: quizData, error } = await supabase.rpc("admin_get_module_quiz", {
+    p_cours_id: params.coursId,
+    p_module_id: params.moduleId,
+  });
+  if (error) notFound();
+
+  return (
+    <QuizEditor
+      coursId={cours.id}
+      moduleId={module.id}
+      formationId={cours.formation_id}
+      coursTitre={cours.titre}
+      moduleTitre={module.titre}
+      initialQuiz={(quizData as QuizDraft | null) ?? null}
+    />
+  );
+}

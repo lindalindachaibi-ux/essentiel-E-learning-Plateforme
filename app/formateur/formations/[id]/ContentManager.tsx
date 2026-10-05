@@ -43,6 +43,13 @@ type CourseModule = {
   chapitres: Chapter[];
 };
 
+type QuizModule = {
+  id: string;
+  titre: string;
+  position: number;
+  quiz: { id: string; titre: string; score_passage: number; questionCount: number } | null;
+};
+
 type LessonDraft = {
   titre: string;
   description: string;
@@ -73,10 +80,14 @@ export default function ContentManager({
   formationId,
   formationTitre,
   courseModules,
+  coursId,
+  quizModules,
 }: {
   formationId: string;
   formationTitre: string;
   courseModules: CourseModule[];
+  coursId: string | null;
+  quizModules: QuizModule[];
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -301,15 +312,33 @@ export default function ContentManager({
             <div className="mt-5 space-y-2">
               {[...courseModules].sort((a, b) => a.position - b.position).map((module) => {
                 const isExpanded = expandedModuleId === module.id;
+                const quizModule = quizModules.find((item) => item.position === module.position);
                 return (
-                  <div key={module.id} className="flex items-center justify-between gap-3 border border-olive-200 bg-[#fffdf8] px-4 py-3">
-                    <button type="button" onClick={() => selectModule(module)} className="min-w-0 flex-1 text-left">
-                      <span className="mr-3 text-xs font-semibold text-gold-600">Module {module.position}</span>
-                      <span className="text-sm font-semibold text-olive-800">{module.titre}</span>
-                    </button>
-                    <button type="button" aria-label={isExpanded ? `Fermer ${module.titre}` : `Ouvrir ${module.titre}`} onClick={() => { selectModule(module); setExpandedModuleId(isExpanded ? null : module.id); }} className="px-2 text-xl leading-none text-olive-700 hover:text-gold-600">
-                      {isExpanded ? "⌃" : "⌄"}
-                    </button>
+                  <div key={module.id} className="space-y-2">
+                    <div className="flex items-center justify-between gap-3 border border-olive-200 bg-[#fffdf8] px-4 py-3">
+                      <button type="button" onClick={() => selectModule(module)} className="min-w-0 flex-1 text-left">
+                        <span className="mr-3 text-xs font-semibold text-gold-600">Module {module.position}</span>
+                        <span className="text-sm font-semibold text-olive-800">{module.titre}</span>
+                      </button>
+                      <button type="button" aria-label={isExpanded ? `Fermer ${module.titre}` : `Ouvrir ${module.titre}`} onClick={() => { selectModule(module); setExpandedModuleId(isExpanded ? null : module.id); }} className="px-2 text-xl leading-none text-olive-700 hover:text-gold-600">
+                        {isExpanded ? "⌃" : "⌄"}
+                      </button>
+                    </div>
+                    {coursId && quizModule && (
+                      <div className="ml-4 flex flex-col gap-3 border-l-2 border-gold-500 bg-white/70 px-4 py-3 sm:ml-8 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">Quiz du module {module.position}</p>
+                          <p className="mt-1 text-sm text-olive-800">
+                            {quizModule.quiz
+                              ? `${quizModule.quiz.titre} · ${quizModule.quiz.questionCount} question${quizModule.quiz.questionCount > 1 ? "s" : ""} · Réussite à ${quizModule.quiz.score_passage} %`
+                              : "Aucun quiz créé pour ce module"}
+                          </p>
+                        </div>
+                        <Link href={`/admin/cours/${coursId}/modules/${quizModule.id}/quiz`} className="inline-flex justify-center border border-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-olive-700 hover:bg-olive-50">
+                          {quizModule.quiz ? "Modifier le quiz" : "Créer le quiz de ce module"}
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 );
               })}

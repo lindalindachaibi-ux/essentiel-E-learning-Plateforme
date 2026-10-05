@@ -10,6 +10,7 @@ type Option = {
 type Question = {
   id: string;
   question: string;
+  type: "unique" | "multiple";
   quiz_options: Option[];
 };
 
@@ -21,10 +22,28 @@ type QuizProps = {
 };
 
 export default function Quiz({ quizId, titre, scorePassage, questions }: QuizProps) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [result, setResult] = useState<{ score: number; correct: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  function toggleAnswer(question: Question, optionId: string) {
+    setResult(null);
+    setAnswers((current) => {
+      if (question.type === "unique") return { ...current, [question.id]: optionId };
+      const selected = Array.isArray(current[question.id]) ? current[question.id] as string[] : [];
+      const next = selected.includes(optionId)
+        ? selected.filter((id) => id !== optionId)
+        : [...selected, optionId];
+      return { ...current, [question.id]: next };
+    });
+  }
+
+  const allAnswered = questions.every((question) => {
+    const answer = answers[question.id];
+    return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
+  });
+  const passed = result !== null && result.score >= scorePassage;
 
   async function submitQuiz() {
     setSubmitting(true);
@@ -81,11 +100,13 @@ export default function Quiz({ quizId, titre, scorePassage, questions }: QuizPro
               {question.quiz_options.map((option) => (
                 <label key={option.id} className="flex cursor-pointer items-center gap-3 border border-olive-100 bg-white/70 px-3 py-2 text-sm text-ink/70 transition-colors hover:border-gold-500">
                   <input
-                    type="radio"
+                    type={question.type === "multiple" ? "checkbox" : "radio"}
                     name={question.id}
                     value={option.id}
-                    checked={answers[question.id] === option.id}
-                    onChange={() => setAnswers({ ...answers, [question.id]: option.id })}
+                    checked={Array.isArray(answers[question.id])
+                      ? answers[question.id].includes(option.id)
+                      : answers[question.id] === option.id}
+                    onChange={() => toggleAnswer(question, option.id)}
                     className="accent-[#536044]"
                   />
                   {option.libelle}
@@ -99,10 +120,10 @@ export default function Quiz({ quizId, titre, scorePassage, questions }: QuizPro
       <button
         type="button"
         onClick={submitQuiz}
-        disabled={submitting || questions.length === 0 || Object.keys(answers).length < questions.length}
+        disabled={submitting || questions.length === 0 || !allAnswered || passed}
         className="mt-7 bg-olive-700 px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {submitting ? "Enregistrement..." : "Corriger le quiz"}
+        {submitting ? "Enregistrement..." : passed ? "Quiz réussi" : result ? "Réessayer le quiz" : "Corriger le quiz"}
       </button>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}

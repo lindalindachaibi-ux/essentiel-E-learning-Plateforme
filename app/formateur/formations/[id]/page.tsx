@@ -50,12 +50,15 @@ export default async function FormateurFormationContentPage({
 
   if (!user) redirect(`/login?next=/admin/formations/${params.id}`);
 
-  const { data: formation } = await supabase
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role !== "admin" && profile?.role !== "formateur") redirect("/attente-acces");
+
+  let formationQuery = supabase
     .from("formations")
     .select("id, titre")
-    .eq("id", params.id)
-    .eq("formateur_id", user.id)
-    .single();
+    .eq("id", params.id);
+  if (profile.role !== "admin") formationQuery = formationQuery.eq("formateur_id", user.id);
+  const { data: formation } = await formationQuery.single();
 
   if (!formation) notFound();
 
@@ -64,6 +67,28 @@ export default async function FormateurFormationContentPage({
     .select("id, titre, description, image_url, video_url, audio_url, position, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position, is_published))")
     .eq("formation_id", formation.id)
     .order("position");
+
+  const { data: coursData } = await supabase
+    .from("cours")
+    .select("id, formation_modules(id, titre, position, module_quizzes(id, titre, score_passage, quiz_questions(id)))")
+    .eq("formation_id", formation.id)
+    .maybeSingle();
+
+  const quizModules = (coursData?.formation_modules ?? []).map((module) => {
+    const quizValue = module.module_quizzes;
+    const quiz = Array.isArray(quizValue) ? quizValue[0] ?? null : quizValue;
+    return {
+      id: module.id,
+      titre: module.titre,
+      position: module.position,
+      quiz: quiz ? {
+        id: quiz.id,
+        titre: quiz.titre,
+        score_passage: quiz.score_passage,
+        questionCount: quiz.quiz_questions?.length ?? 0,
+      } : null,
+    };
+  });
 
   const courseModules = ((modulesData ?? []) as unknown as CourseModule[]).map((courseModule) => ({
     ...courseModule,
@@ -78,6 +103,8 @@ export default async function FormateurFormationContentPage({
       formationId={formation.id}
       formationTitre={formation.titre}
       courseModules={courseModules}
+      coursId={coursData?.id ?? null}
+      quizModules={quizModules}
     />
   );
 }
