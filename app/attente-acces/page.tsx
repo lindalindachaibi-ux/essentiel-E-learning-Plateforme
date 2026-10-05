@@ -1,4 +1,4 @@
-git add -A -- . ':(exclude)NUL'import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 
@@ -23,10 +23,10 @@ export default async function AttenteAccesPage() {
     <main className="flex min-h-screen items-center justify-center bg-beige-100 px-5 py-10">
       <section className="w-full max-w-xl border border-olive-200 bg-[#fffdf8] p-8 text-center shadow-sm md:p-12">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-600">
-          Espace formateur
+          Espace formateur 
         </p>
         <h1 className="mt-4 font-serif text-4xl text-olive-800">
-          Demandez votre accès formateur
+          Demandez votre accès formateur svp
         </h1>
         <p className="mt-5 text-sm leading-7 text-ink/70">
           Contactez notre équipe pour demander l’accès à votre espace formateur.
