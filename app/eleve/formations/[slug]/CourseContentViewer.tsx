@@ -94,6 +94,7 @@ export default function CourseContentViewer({
         )
     );
   const [currentIndex, setCurrentIndex] = useState(0);
+    const [showLessonContent, setShowLessonContent] = useState(false);
   const current = lessonNavigation[currentIndex];
   const completedIds = new Set(completedLessonIds);
 
@@ -112,6 +113,7 @@ export default function CourseContentViewer({
 
   function goToLesson(index: number) {
     setCurrentIndex(index);
+    setShowLessonContent(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -155,17 +157,21 @@ export default function CourseContentViewer({
         </span>
       </div>
 
-      <article className="border border-olive-300/70 bg-[#fffdf8] p-5 shadow-[0_10px_30px_rgba(48,53,43,0.07)] md:p-8">
-        <div className="border-b border-olive-200 pb-5">
+      <article className="border border-olive-300/70 border-t-4 border-t-gold-500 bg-[#fffdf8] p-5 shadow-[0_10px_30px_rgba(48,53,43,0.07)] md:p-8">
+        <div className="border-b border-olive-200 pb-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-600">
-                Module {module.position} · Chapitre {chapter.position} · Leçon {lesson.position}
+              <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold uppercase tracking-[0.16em] text-olive-700">
+                <span className="bg-sage/60 px-2 py-1">Module {module.position}</span>
+                <span aria-hidden="true" className="text-gold-600">/</span>
+                <span>Chapitre {chapter.position}</span>
+                <span aria-hidden="true" className="text-gold-600">/</span>
+                <span className="text-gold-700">Leçon {lesson.position}</span>
               </p>
-              <h3 className="mt-2 font-serif text-3xl font-bold leading-tight text-olive-900">{lesson.titre}</h3>
-              {lesson.description && <p className="mt-2 max-w-3xl text-sm leading-7 text-ink/60">{lesson.description}</p>}
+              <h3 className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight text-olive-900 md:text-4xl">{lesson.titre}</h3>
+              {lesson.description && <p className="mt-3 max-w-3xl text-sm leading-7 text-ink/65 md:text-base">{lesson.description}</p>}
             </div>
-            {lesson.duree_minutes && <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold-600">{lesson.duree_minutes} min</span>}
+            {lesson.duree_minutes && <span className="inline-flex shrink-0 items-center border border-olive-200 bg-sage/30 px-3 py-2 text-xs font-semibold text-olive-800">{lesson.duree_minutes} min de lecture</span>}
           </div>
         </div>
 
@@ -184,15 +190,7 @@ export default function CourseContentViewer({
           </div>
         )}
 
-        <div className={`mt-6 grid gap-6 ${lesson.image_url ? "md:grid-cols-[minmax(0,1fr)_minmax(240px,0.75fr)] md:items-start" : "grid-cols-1"}`}>
-          {lesson.contenu && (
-            <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-              <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
-            </div>
-          )}
-          {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="max-h-72 w-full object-contain" />}
-        </div>
+        {lesson.video_url && <video src={lesson.video_url} controls playsInline className="mt-6 aspect-video w-full bg-black" />}
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-olive-100 pt-4">
           <LessonProgressButton
@@ -200,10 +198,40 @@ export default function CourseContentViewer({
             lessonId={lesson.id}
             completed={completedIds.has(lesson.id)}
           />
-          {lesson.video_url && <a href={lesson.video_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-700 bg-olive-700 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:border-gold-600 hover:bg-gold-600">Vidéo ↗</a>}
           {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-gold-600 bg-gold-50 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-900 transition-colors hover:bg-gold-200">Audio ↗</a>}
+          {lesson.contenu && (
+            <button
+              type="button"
+              aria-expanded={showLessonContent}
+              aria-controls={`lesson-content-${lesson.id}`}
+              onClick={() => setShowLessonContent((isVisible) => !isVisible)}
+              className="inline-flex items-center gap-2 border-2 border-olive-700 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-800 transition-colors hover:bg-olive-100"
+            >
+              {showLessonContent ? "Masquer le contenu texte ↑" : "Contenu en texte ↓"}
+            </button>
+          )}
           {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-300 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-800 transition-colors hover:border-gold-600 hover:text-gold-700">PDF ↗</a>}
         </div>
+
+        {showLessonContent && lesson.contenu && (
+          <div id={`lesson-content-${lesson.id}`} className="mt-6">
+            {lesson.image_url ? (
+              <div className="grid gap-6 md:grid-cols-2 md:items-start">
+                <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
+                  <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
+                  <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+                </div>
+                <img src={lesson.image_url} alt={lesson.titre} className="max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
+              </div>
+            ) : (
+              <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
+                <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+              </div>
+            )}
+          </div>
+        )}
+        {!lesson.contenu && lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-6 max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />}
 
         {chapterQuizzes.map((quiz) => (
           <Quiz

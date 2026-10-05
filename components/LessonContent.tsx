@@ -36,15 +36,16 @@ export default function LessonContent({ content, className = "" }: { content: st
 
   function flushParagraph() {
     if (paragraph.length) {
-      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line, index) => <span key={index}>{index > 0 && <br />}{renderInline(line, `p-${blocks.length}-${index}`)}</span>)}</p>);
+      blocks.push(<p key={`p-${blocks.length}`} className="max-w-[72ch]">{paragraph.map((line, index) => <span key={index}>{index > 0 && <br />}{renderInline(line, `p-${blocks.length}-${index}`)}</span>)}</p>);
       paragraph = [];
     }
   }
 
   function flushList() {
     if (!listType || !listItems.length) return;
-    const items = listItems.map((item, index) => <li key={index}>{renderInline(item, `list-${blocks.length}-${index}`)}</li>);
-    blocks.push(listType === "ul" ? <ul key={`list-${blocks.length}`} className="list-disc pl-6">{items}</ul> : <ol key={`list-${blocks.length}`} className="list-decimal pl-6">{items}</ol>);
+    const items = listItems.map((item, index) => <li key={index} className="pl-1 leading-7">{renderInline(item, `list-${blocks.length}-${index}`)}</li>);
+    const listClassName = "max-w-[72ch] space-y-2 rounded-r-sm border-l-2 border-olive/25 bg-sage/25 py-3 pl-7 pr-4 marker:text-olive";
+    blocks.push(listType === "ul" ? <ul key={`list-${blocks.length}`} className={`list-disc ${listClassName}`}>{items}</ul> : <ol key={`list-${blocks.length}`} className={`list-decimal ${listClassName}`}>{items}</ol>);
     listType = null;
     listItems = [];
   }
@@ -70,5 +71,5 @@ export default function LessonContent({ content, className = "" }: { content: st
   flushList();
   flushParagraph();
 
-  return <div className={`space-y-3 ${className}`}>{blocks}</div>;
+  return <div className={`lesson-content space-y-5 [&_strong]:font-semibold [&_strong]:text-olive-deep [&_em]:text-olive ${className}`}>{blocks}</div>;
 }

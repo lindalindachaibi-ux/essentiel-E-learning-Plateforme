@@ -38,7 +38,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/formateur" || path.startsWith("/formateur/")) {
     const url = request.nextUrl.clone();
-    url.pathname = path.replace(/^\/formateur/, "/admin");
+    url.pathname = "/attente-acces";
     return NextResponse.redirect(url);
   }
 
