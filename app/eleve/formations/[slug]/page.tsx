@@ -20,11 +20,21 @@ type QuizQuestion = {
   quiz_options: QuizOption[];
 };
 
+type DiagramField = {
+  id: string;
+  libelle: string;
+  reponse: string;
+  x: number;
+  y: number;
+};
+
 type CourseQuiz = {
   id: string;
   titre: string;
   score_passage: number;
   quiz_questions: QuizQuestion[];
+  exercice_image_url: string | null;
+  exercice_champs: DiagramField[];
 };
 
 type CourseModule = {
@@ -150,7 +160,29 @@ export default async function EleveFormationPage({
       )
   );
   const quizGroups = (quizData ?? []) as unknown as QuizGroup[];
-  const quizzesByChapter = new Map(quizGroups.map((group) => [group.modulePosition, group.quizzes]));
+  const quizIds = quizGroups.flatMap((group) => group.quizzes.map((quiz) => quiz.id));
+  const exerciseByQuizId = new Map<string, { exercice_image_url: string | null; exercice_champs: DiagramField[] }>();
+  if (quizIds.length > 0) {
+    const { data: exerciseData } = await supabase
+      .from("module_quizzes")
+      .select("id, exercice_image_url, exercice_champs")
+      .in("id", quizIds);
+    for (const exercise of exerciseData ?? []) {
+      exerciseByQuizId.set(exercise.id, {
+        exercice_image_url: exercise.exercice_image_url,
+        exercice_champs: (exercise.exercice_champs ?? []) as DiagramField[],
+      });
+    }
+  }
+  const quizGroupsWithExercises = quizGroups.map((group) => ({
+    ...group,
+    quizzes: group.quizzes.map((quiz) => ({
+      ...quiz,
+      exercice_image_url: exerciseByQuizId.get(quiz.id)?.exercice_image_url ?? null,
+      exercice_champs: exerciseByQuizId.get(quiz.id)?.exercice_champs ?? [],
+    })),
+  }));
+  const quizzesByChapter = new Map(quizGroupsWithExercises.map((group) => [group.modulePosition, group.quizzes]));
 
   return (
     <main className="min-h-screen bg-[#e7e9df] px-5 py-8 lg:px-8">
@@ -200,7 +232,7 @@ export default async function EleveFormationPage({
           formationId={formation.id}
           modules={orderedModules}
           completedLessonIds={[...completedLessonIds]}
-          quizGroups={quizGroups}
+          quizGroups={quizGroupsWithExercises}
         />
         {courseError && (
           <p role="status" className="mt-4 border border-gold-300 bg-white/80 px-4 py-3 text-sm text-ink/70">
@@ -348,6 +380,8 @@ export default async function EleveFormationPage({
                               quizId={quiz.id}
                               titre={quiz.titre}
                               scorePassage={quiz.score_passage}
+                              exerciseImageUrl={quiz.exercice_image_url}
+                              exerciseFields={quiz.exercice_champs}
                               questions={[...quiz.quiz_questions]
                                 .sort((a, b) => a.position - b.position)
                                 .map((question) => ({

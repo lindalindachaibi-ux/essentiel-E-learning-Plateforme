@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import AssetUploadField from "../../../../../../formateur/AssetUploadField";
 
 type QuizOption = {
   id?: string;
@@ -18,11 +19,21 @@ type QuizQuestion = {
   options: QuizOption[];
 };
 
+export type DiagramField = {
+  id: string;
+  libelle: string;
+  reponse: string;
+  x: number;
+  y: number;
+};
+
 type QuizDraft = {
   id?: string;
   titre: string;
   score_passage: number;
   questions: QuizQuestion[];
+  exercice_image_url: string | null;
+  exercice_champs: DiagramField[];
 };
 
 type QuizEditorProps = {
@@ -53,11 +64,19 @@ export default function QuizEditor({
   initialQuiz,
 }: QuizEditorProps) {
   const router = useRouter();
-  const [draft, setDraft] = useState<QuizDraft>(initialQuiz ?? {
-    titre: `Quiz - ${moduleTitre}`,
-    score_passage: 80,
-    questions: [{ ...EMPTY_QUESTION, options: EMPTY_QUESTION.options.map((option) => ({ ...option })) }],
-  });
+  const [draft, setDraft] = useState<QuizDraft>(initialQuiz
+    ? {
+        ...initialQuiz,
+        exercice_image_url: initialQuiz.exercice_image_url ?? "",
+        exercice_champs: initialQuiz.exercice_champs ?? [],
+      }
+    : {
+        titre: `Quiz - ${moduleTitre}`,
+        score_passage: 80,
+        questions: [{ ...EMPTY_QUESTION, options: EMPTY_QUESTION.options.map((option) => ({ ...option })) }],
+        exercice_image_url: "",
+        exercice_champs: [],
+      });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -71,6 +90,31 @@ export default function QuizEditor({
       questions: current.questions.map((question, questionIndex) =>
         questionIndex === index ? { ...question, ...changes } : question
       ),
+    }));
+  }
+
+  function updateDiagramField(index: number, changes: Partial<DiagramField>) {
+    setDraft((current) => ({
+      ...current,
+      exercice_champs: current.exercice_champs.map((field, fieldIndex) =>
+        fieldIndex === index ? { ...field, ...changes } : field
+      ),
+    }));
+  }
+
+  function addDiagramField(event: React.MouseEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.round(((event.clientX - bounds.left) / bounds.width) * 1000) / 10;
+    const y = Math.round(((event.clientY - bounds.top) / bounds.height) * 1000) / 10;
+    setDraft((current) => ({
+      ...current,
+      exercice_champs: [...current.exercice_champs, {
+        id: crypto.randomUUID(),
+        libelle: `Champ ${current.exercice_champs.length + 1}`,
+        reponse: "",
+        x,
+        y,
+      }],
     }));
   }
 
@@ -120,6 +164,11 @@ export default function QuizEditor({
       return "Le score de passage doit être compris entre 1 et 100.";
     }
     if (draft.questions.length < 1) return "Ajoutez au moins une question au quiz.";
+    if (draft.exercice_champs.length > 0 && !draft.exercice_image_url) return "Ajoutez une image au schéma.";
+    for (const [index, field] of draft.exercice_champs.entries()) {
+      if (!field.libelle.trim() || !field.reponse.trim()) return `Complétez le libellé et la réponse du champ ${index + 1}.`;
+      if (field.x < 0 || field.x > 100 || field.y < 0 || field.y > 100) return `La position du champ ${index + 1} doit être comprise entre 0 et 100 %.`;
+    }
 
     for (const [index, question] of draft.questions.entries()) {
       const number = index + 1;
@@ -206,6 +255,59 @@ export default function QuizEditor({
             <label className={labelClass}>Score de passage (%)
               <input type="number" min="1" max="100" step="1" required value={draft.score_passage} onChange={(event) => setDraft({ ...draft, score_passage: Number(event.target.value) })} className={inputClass} />
             </label>
+          </section>
+
+          <section className="mt-5 border border-olive-200 bg-white/80 p-5 md:p-6">
+            <div className="border-b border-olive-100 pb-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-600">Exercice sur schéma</p>
+              <h2 className="mt-1 text-xl text-olive-800">Image et zones à compléter</h2>
+            </div>
+            <div className="mt-4">
+              <AssetUploadField
+                label="Image du schéma sans réponses"
+                folder={`quiz-schema/${moduleId}`}
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                kind="image"
+                value={draft.exercice_image_url ?? ""}
+                onChange={(url) => setDraft((current) => ({ ...current, exercice_image_url: url }))}
+              />
+            </div>
+            {draft.exercice_image_url && (
+              <>
+                <p className="mt-4 text-xs leading-5 text-ink/60">Cliquez sur l’image à l’emplacement de chaque réponse pour placer un champ.</p>
+                <div onClick={addDiagramField} className="relative mt-2 inline-block max-w-full cursor-crosshair">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={draft.exercice_image_url} alt="Aperçu du schéma" className="block max-h-[500px] max-w-full object-contain" />
+                  {draft.exercice_champs.map((field, index) => (
+                    <span key={field.id} style={{ left: `${field.x}%`, top: `${field.y}%` }} className="pointer-events-none absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center border-2 border-white bg-olive-700 px-1 text-xs font-bold text-white shadow">
+                      {index + 1}
+                    </span>
+                  ))}
+                </div>
+                {draft.exercice_champs.length > 0 && (
+                  <div className="mt-5 space-y-3">
+                    {draft.exercice_champs.map((field, index) => (
+                      <fieldset key={field.id} className="grid gap-3 border border-olive-100 bg-[#fffdf8] p-3 md:grid-cols-[1fr_1fr_100px_100px_auto] md:items-end">
+                        <legend className="px-1 text-xs font-semibold text-olive-800">Champ {index + 1}</legend>
+                        <label className={labelClass}>Libellé
+                          <input required value={field.libelle} onChange={(event) => updateDiagramField(index, { libelle: event.target.value })} className={inputClass} />
+                        </label>
+                        <label className={labelClass}>Réponse correcte
+                          <input required value={field.reponse} onChange={(event) => updateDiagramField(index, { reponse: event.target.value })} className={inputClass} />
+                        </label>
+                        <label className={labelClass}>X (%)
+                          <input type="number" min="0" max="100" step="0.1" value={field.x} onChange={(event) => updateDiagramField(index, { x: Number(event.target.value) })} className={inputClass} />
+                        </label>
+                        <label className={labelClass}>Y (%)
+                          <input type="number" min="0" max="100" step="0.1" value={field.y} onChange={(event) => updateDiagramField(index, { y: Number(event.target.value) })} className={inputClass} />
+                        </label>
+                        <button type="button" onClick={() => setDraft((current) => ({ ...current, exercice_champs: current.exercice_champs.filter((_, fieldIndex) => fieldIndex !== index) }))} aria-label={`Supprimer le champ ${index + 1}`} className="px-2 py-2 text-xs font-semibold text-red-700">Supprimer</button>
+                      </fieldset>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </section>
 
           <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-olive-200 pb-4">

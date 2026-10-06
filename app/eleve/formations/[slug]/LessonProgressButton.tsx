@@ -1,23 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type LessonProgressButtonProps = {
   formationId: string;
   lessonId: string;
   completed: boolean;
+  onCompletionChange?: (completed: boolean) => void;
 };
 
 export default function LessonProgressButton({
   formationId,
   lessonId,
   completed: initialCompleted,
+  onCompletionChange,
 }: LessonProgressButtonProps) {
   const router = useRouter();
   const [completed, setCompleted] = useState(initialCompleted);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCompleted(initialCompleted);
+    setError(null);
+  }, [lessonId, initialCompleted]);
 
   async function toggleCompletion() {
     setLoading(true);
@@ -37,6 +44,7 @@ export default function LessonProgressButton({
       }
 
       setCompleted(!completed);
+      onCompletionChange?.(!completed);
       router.refresh();
     } catch {
       setError("Une erreur est survenue. Réessayez.");

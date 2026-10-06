@@ -15,6 +15,24 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "Données du quiz invalides." }, { status: 400 });
   }
 
+  if (!quiz || typeof quiz !== "object" || Array.isArray(quiz)) {
+    return NextResponse.json({ error: "Données du quiz invalides." }, { status: 400 });
+  }
+
+  const quizPayload = quiz as Record<string, unknown>;
+  const imageUrl = typeof quizPayload.exercice_image_url === "string" ? quizPayload.exercice_image_url.trim() : "";
+  const fields = Array.isArray(quizPayload.exercice_champs) ? quizPayload.exercice_champs : [];
+  if (fields.some((field) => {
+    if (!field || typeof field !== "object") return true;
+    const item = field as Record<string, unknown>;
+    return typeof item.libelle !== "string" || !item.libelle.trim()
+      || typeof item.reponse !== "string" || !item.reponse.trim()
+      || typeof item.x !== "number" || item.x < 0 || item.x > 100
+      || typeof item.y !== "number" || item.y < 0 || item.y > 100;
+  }) || (fields.length > 0 && !imageUrl)) {
+    return NextResponse.json({ error: "Les champs du schéma sont invalides." }, { status: 400 });
+  }
+
   const { error } = await supabase.rpc("admin_save_module_quiz", {
     p_cours_id: params.coursId,
     p_module_id: params.moduleId,
@@ -26,6 +44,14 @@ export async function POST(request: Request, { params }: RouteContext) {
       { error: forbidden ? "Vous n’êtes pas autorisé à gérer ce quiz." : "Impossible d’enregistrer le quiz. Vérifiez les champs et réessayez." },
       { status: forbidden ? 403 : 400 }
     );
+  }
+
+  const { error: exerciseError } = await supabase
+    .from("module_quizzes")
+    .update({ exercice_image_url: imageUrl || null, exercice_champs: fields })
+    .eq("module_id", params.moduleId);
+  if (exerciseError) {
+    return NextResponse.json({ error: "Le quiz est enregistré, mais l’exercice sur schéma n’a pas pu être sauvegardé. Vérifiez que la migration de l’exercice a été appliquée." }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

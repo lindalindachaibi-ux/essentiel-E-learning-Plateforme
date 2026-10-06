@@ -6,6 +6,8 @@ type QuizDraft = {
   id: string;
   titre: string;
   score_passage: number;
+  exercice_image_url: string | null;
+  exercice_champs: import("./QuizEditor").DiagramField[];
   questions: {
     id: string;
     enonce: string;
@@ -48,6 +50,18 @@ export default async function AdminQuizPage({
   });
   if (error) notFound();
 
+  const { data: exerciseData } = await supabase
+    .from("module_quizzes")
+    .select("exercice_image_url, exercice_champs")
+    .eq("module_id", module.id)
+    .maybeSingle();
+
+  const initialQuiz = quizData as QuizDraft | null;
+  if (initialQuiz && exerciseData) {
+    initialQuiz.exercice_image_url = exerciseData.exercice_image_url;
+    initialQuiz.exercice_champs = (exerciseData.exercice_champs ?? []) as QuizDraft["exercice_champs"];
+  }
+
   return (
     <QuizEditor
       coursId={cours.id}
@@ -55,7 +69,7 @@ export default async function AdminQuizPage({
       formationId={cours.formation_id}
       coursTitre={cours.titre}
       moduleTitre={module.titre}
-      initialQuiz={(quizData as QuizDraft | null) ?? null}
+      initialQuiz={initialQuiz}
     />
   );
 }

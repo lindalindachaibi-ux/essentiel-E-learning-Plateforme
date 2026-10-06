@@ -555,8 +555,8 @@ begin
     raise exception 'Quiz has no questions';
   end if;
 
-  -- Score = questions entirely correct / total questions * 100; pass when score >= score_passage.
-  v_score := round((v_correct::numeric / v_total) * 100)::integer;
+  -- Rubric: 40 base points + up to 60 points for fully correct questions.
+  v_score := round(40 + (60 * v_correct::numeric / v_total))::integer;
   v_reussi := v_score >= v_quiz.score_passage;
   insert into public.quiz_attempts (eleve_id, quiz_id, score, reussi, reponses)
   values (auth.uid(), p_quiz_id, v_score, v_reussi, p_reponses);
@@ -574,4 +574,4 @@ grant execute on function public.admin_delete_module_quiz(uuid, uuid) to authent
 grant execute on function public.submit_module_quiz(uuid, jsonb) to authenticated;
 
 comment on function public.submit_module_quiz(uuid, jsonb) is
-  'Calcul serveur: (questions entièrement justes / nombre de questions) * 100; réussite si score >= score_passage.';
+  'Barème serveur: 40 + 60 * questions entièrement justes / nombre de questions; réussite si score >= score_passage.';

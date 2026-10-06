@@ -19,11 +19,21 @@ type QuizQuestion = {
   quiz_options: QuizOption[];
 };
 
+type DiagramField = {
+  id: string;
+  libelle: string;
+  reponse: string;
+  x: number;
+  y: number;
+};
+
 type CourseQuiz = {
   id: string;
   titre: string;
   score_passage: number;
   quiz_questions: QuizQuestion[];
+  exercice_image_url: string | null;
+  exercice_champs: DiagramField[];
 };
 
 type Lesson = {
@@ -98,8 +108,13 @@ export default function CourseContentViewer({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showLessonContent, setShowLessonContent] = useState(false);
   const [pendingQuizId, setPendingQuizId] = useState<string | null>(null);
+  const [completionOverrides, setCompletionOverrides] = useState<Record<string, boolean>>({});
   const current = lessonNavigation[currentIndex];
   const completedIds = new Set(completedLessonIds);
+  Object.entries(completionOverrides).forEach(([lessonId, completed]) => {
+    if (completed) completedIds.add(lessonId);
+    else completedIds.delete(lessonId);
+  });
 
   useEffect(() => {
     if (!pendingQuizId) return;
@@ -147,6 +162,30 @@ export default function CourseContentViewer({
     setPendingQuizId(quizId);
   }
 
+  function handleLessonCompletion(lessonId: string, completed: boolean) {
+    setCompletionOverrides((currentOverrides) => ({ ...currentOverrides, [lessonId]: completed }));
+    if (!completed) return;
+
+    const moduleLessons = lessonNavigation.filter((item) => {
+      const completedLesson = lessonNavigation.find((entry) => entry.lesson.id === lessonId);
+      return completedLesson && item.module.id === completedLesson.module.id;
+    });
+    const allLessonsWillBeCompleted = moduleLessons.length > 0 && moduleLessons.every((item) =>
+      item.lesson.id === lessonId || completedIds.has(item.lesson.id)
+    );
+    if (!allLessonsWillBeCompleted) return;
+
+    const lastLesson = moduleLessons[moduleLessons.length - 1];
+    const moduleQuizGroup = quizGroups.find((group) => group.moduleId === lastLesson.module.id)
+      ?? quizGroups.find((group) => group.modulePosition === lastLesson.module.position);
+    const quiz = moduleQuizGroup?.quizzes[0];
+    if (!quiz) return;
+
+    setCurrentIndex(lessonNavigation.indexOf(lastLesson));
+    setShowLessonContent(false);
+    setPendingQuizId(quiz.id);
+  }
+
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
       <aside className="border border-olive-300/70 bg-[#f9f8f0] p-5 lg:sticky lg:top-6">
@@ -156,8 +195,11 @@ export default function CourseContentViewer({
           {[...modules].sort((a, b) => a.position - b.position).map((courseModule) => {
             const moduleIndex = lessonNavigation.findIndex((item) => item.module.id === courseModule.id);
             const courseModuleLessons = lessonNavigation.filter((item) => item.module.id === courseModule.id);
+            const completedModuleLessonCount = courseModuleLessons.filter((item) =>
+              completedIds.has(item.lesson.id)
+            ).length;
             const allModuleLessonsCompleted = courseModuleLessons.length > 0
-              && courseModuleLessons.every((item) => completedIds.has(item.lesson.id));
+              && completedModuleLessonCount === courseModuleLessons.length;
             const active = current.module.id === courseModule.id;
             const chapterCount = courseModule.chapitres?.length ?? 0;
             const moduleQuizzes = quizGroups.find((group) => group.moduleId === courseModule.id)
@@ -191,8 +233,8 @@ export default function CourseContentViewer({
                       <span className="block text-xs font-semibold text-olive-800">Quiz · {quiz.titre}</span>
                       <span className="mt-1 block text-[10px] text-ink/55">
                         {allModuleLessonsCompleted
-                          ? `Réussite à ${quiz.score_passage} %`
-                          : "Terminez toutes les leçons pour débloquer"}
+                          ? `${completedModuleLessonCount}/${courseModuleLessons.length} leçons · Réussite à ${quiz.score_passage} %`
+                          : `${completedModuleLessonCount}/${courseModuleLessons.length} leçons terminées · terminez le module pour débloquer`}
                       </span>
                     </span>
                   </button>
@@ -254,6 +296,7 @@ export default function CourseContentViewer({
             formationId={formationId}
             lessonId={lesson.id}
             completed={completedIds.has(lesson.id)}
+            onCompletionChange={(completed) => handleLessonCompletion(lesson.id, completed)}
           />
           {lesson.audio_url && <a href={lesson.audio_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-gold-600 bg-gold-50 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-900 transition-colors hover:bg-gold-200">Audio ↗</a>}
           {lesson.video_url && lesson.contenu && (
@@ -292,7 +335,7 @@ export default function CourseContentViewer({
 
         {isLastLessonOfModule && !allCurrentModuleLessonsCompleted && chapterQuizzes.length > 0 && (
           <p className="mt-7 border-l-2 border-gold-500 bg-[#f7f6ef] px-4 py-3 text-sm text-ink/70">
-            Terminez toutes les leçons de ce module pour accéder au quiz.
+            {currentModuleLessonIndices.filter((index) => completedIds.has(lessonNavigation[index].lesson.id)).length}/{currentModuleLessonIndices.length} leçons terminées. Terminez les leçons restantes pour accéder au quiz.
           </p>
         )}
         {isLastLessonOfModule && allCurrentModuleLessonsCompleted && chapterQuizzes.map((quiz) => (
@@ -301,6 +344,8 @@ export default function CourseContentViewer({
               quizId={quiz.id}
               titre={quiz.titre}
               scorePassage={quiz.score_passage}
+              exerciseImageUrl={quiz.exercice_image_url}
+              exerciseFields={quiz.exercice_champs}
               questions={[...quiz.quiz_questions]
                 .sort((a, b) => a.position - b.position)
                 .map((question) => ({
