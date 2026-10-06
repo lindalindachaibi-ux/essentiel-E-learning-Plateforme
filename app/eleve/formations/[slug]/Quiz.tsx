@@ -22,6 +22,12 @@ type DiagramField = {
   y: number;
 };
 
+type ExerciseStatement = {
+  id: string;
+  texte: string;
+  reponse: "correct" | "a_corriger";
+};
+
 type QuizProps = {
   quizId: string;
   titre: string;
@@ -29,6 +35,9 @@ type QuizProps = {
   questions: Question[];
   exerciseImageUrl?: string | null;
   exerciseFields?: DiagramField[];
+  exerciseType?: "schema" | "affirmations";
+  exerciseInstruction?: string;
+  exerciseStatements?: ExerciseStatement[];
 };
 
 type QuestionReview = {
@@ -51,9 +60,14 @@ export default function Quiz({
   questions,
   exerciseImageUrl,
   exerciseFields = [],
+  exerciseType = "schema",
+  exerciseInstruction = "",
+  exerciseStatements = [],
 }: QuizProps) {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<string, string>>({});
+  const [statementAnswers, setStatementAnswers] = useState<Record<string, ExerciseStatement["reponse"]>>({});
+  const [selectedExerciseChoice, setSelectedExerciseChoice] = useState<string | null>(null);
   const [exerciseReviewed, setExerciseReviewed] = useState(false);
   const [showExerciseSolutions, setShowExerciseSolutions] = useState(false);
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -77,11 +91,26 @@ export default function Quiz({
     return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
   });
   const passed = result !== null && result.score >= scorePassage;
-  const correctExerciseCount = exerciseFields.filter((field) => {
-    const submitted = exerciseAnswers[field.id]?.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-    const expected = field.reponse.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-    return submitted && submitted === expected;
-  }).length;
+  const hasExercise = exerciseType === "affirmations"
+    ? exerciseStatements.length > 0
+    : Boolean(exerciseImageUrl && exerciseFields.length > 0);
+  const correctExerciseCount = exerciseType === "affirmations"
+    ? exerciseStatements.filter((statement) => statementAnswers[statement.id] === statement.reponse).length
+    : exerciseFields.filter((field) => exerciseAnswers[field.id] === field.id).length;
+
+  function placeExerciseChoice(fieldId: string, choiceId: string) {
+    if (!exerciseFields.some((field) => field.id === choiceId)) return;
+    setExerciseAnswers((current) => {
+      const next = { ...current };
+      for (const [assignedFieldId, assignedChoiceId] of Object.entries(next)) {
+        if (assignedChoiceId === choiceId) delete next[assignedFieldId];
+      }
+      next[fieldId] = choiceId;
+      return next;
+    });
+    setSelectedExerciseChoice(null);
+    setExerciseReviewed(false);
+  }
 
   async function submitQuiz() {
     setSubmitting(true);
@@ -134,7 +163,7 @@ export default function Quiz({
         <span className="text-xs text-ink/55">Réussite à partir de {scorePassage} %</span>
       </div>
 
-      <div className={`mt-5 ${exerciseImageUrl && exerciseFields.length > 0 ? "grid gap-8 md:grid-cols-2 md:items-start" : ""}`}>
+      <div className={`mt-5 ${hasExercise ? "grid gap-8 md:grid-cols-2 md:items-start" : ""}`}>
         <section aria-label="Questions du quiz" className="min-w-0">
         <div className="space-y-6">
         {questions.map((question, index) => (
@@ -197,12 +226,12 @@ export default function Quiz({
         )}
         </section>
 
-      {exerciseImageUrl && exerciseFields.length > 0 && (
+      {hasExercise && (
         <section className="min-w-0 border-t border-olive-200 pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-600">Exercice pédagogique</p>
-              <h5 className="mt-1 text-xl text-olive-800">Complétez le schéma</h5>
+              <h5 className="mt-1 text-xl text-olive-800">{exerciseType === "affirmations" ? "Choisissez la bonne réponse" : "Complétez le schéma"}</h5>
             </div>
             <button
               type="button"
@@ -213,41 +242,118 @@ export default function Quiz({
               {showExerciseSolutions ? "Masquer les réponses" : "Voir les réponses"}
             </button>
           </div>
-          <p className="mt-2 text-xs leading-5 text-ink/60">Vous pouvez consulter les réponses avant de commencer. Remplissez les champs puis vérifiez votre exercice.</p>
-          <div className="relative mt-4 w-full">
+          <p className="mt-2 text-xs leading-5 text-ink/60">{exerciseInstruction || (exerciseType === "affirmations" ? "Pour chaque affirmation, indiquez si elle est correcte ou à corriger." : "Faites glisser chaque réponse dans la zone correspondante. Sur téléphone ou au clavier, sélectionnez une réponse puis une zone.")} Vous pouvez afficher les réponses avant de commencer.</p>
+          {exerciseType === "schema" && <div aria-label="Réponses à placer" className="mt-4 flex flex-wrap gap-2">
+            {exerciseFields.map((field) => {
+              const isPlaced = Object.values(exerciseAnswers).includes(field.id);
+              return (
+                <button
+                  key={field.id}
+                  type="button"
+                  draggable
+                  aria-pressed={selectedExerciseChoice === field.id}
+                  onClick={() => setSelectedExerciseChoice((selected) => selected === field.id ? null : field.id)}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", field.id);
+                    event.dataTransfer.effectAllowed = "move";
+                    setSelectedExerciseChoice(field.id);
+                  }}
+                  onDragEnd={() => setSelectedExerciseChoice(null)}
+                  className={`border px-3 py-2 text-xs font-semibold transition-colors ${selectedExerciseChoice === field.id ? "border-gold-600 bg-gold-100 text-olive-900" : isPlaced ? "border-olive-200 bg-olive-50 text-olive-500" : "border-olive-300 bg-white text-olive-800 hover:border-gold-500"}`}
+                >
+                  {field.reponse}
+                </button>
+              );
+            })}
+          </div>}
+          {exerciseType === "schema" && exerciseImageUrl && <div className="relative mt-4 w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={exerciseImageUrl} alt="Schéma à compléter" className="block h-auto w-full" />
             {exerciseFields.map((field, index) => {
-              const submitted = exerciseAnswers[field.id]?.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-              const expected = field.reponse.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-              const isCorrect = submitted === expected && Boolean(submitted);
+              const placedChoiceId = exerciseAnswers[field.id];
+              const placedChoice = exerciseFields.find((choice) => choice.id === placedChoiceId);
+              const isCorrect = placedChoiceId === field.id;
+              const hasAnswer = Boolean(placedChoiceId);
               const reviewedWrong = exerciseReviewed && !isCorrect;
               return (
-                <label key={field.id} style={{ left: `${field.x}%`, top: `${field.y}%` }} className="absolute z-10 w-32 max-w-[38vw] -translate-x-1/2 -translate-y-1/2 text-center sm:w-40">
+                <div
+                  key={field.id}
+                  style={{ left: `${field.x}%`, top: `${field.y}%` }}
+                  className="absolute z-10 w-32 max-w-[38vw] -translate-x-1/2 -translate-y-1/2 text-center sm:w-40"
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const choiceId = event.dataTransfer.getData("text/plain");
+                    if (choiceId) placeExerciseChoice(field.id, choiceId);
+                  }}
+                >
                   <span className="mb-1 block truncate border border-white/80 bg-white/90 px-1 py-0.5 text-[9px] font-semibold text-olive-900 shadow sm:text-[10px]">{field.libelle || `Champ ${index + 1}`}</span>
-                  <input
-                    aria-label={field.libelle || `Réponse du champ ${index + 1}`}
-                    value={exerciseAnswers[field.id] ?? ""}
-                    onChange={(event) => {
-                      setExerciseAnswers((current) => ({ ...current, [field.id]: event.target.value }));
-                      setExerciseReviewed(false);
-                    }}
-                    className={`w-full border-2 bg-white/95 px-2 py-1.5 text-center text-xs font-semibold text-ink shadow outline-none focus:border-gold-500 sm:text-sm ${exerciseReviewed ? isCorrect ? "border-olive-600" : "border-red-500" : "border-olive-300"}`}
-                  />
+                  <button
+                    type="button"
+                    aria-label={`${field.libelle || `Zone ${index + 1}`}: ${placedChoice?.reponse ?? "déposer une réponse"}`}
+                    onClick={() => selectedExerciseChoice && placeExerciseChoice(field.id, selectedExerciseChoice)}
+                    className={`w-full border-2 bg-white/95 px-2 py-1.5 text-center text-[10px] font-semibold text-ink shadow outline-none focus:border-gold-500 sm:text-xs ${exerciseReviewed ? isCorrect ? "border-olive-600" : "border-red-500" : selectedExerciseChoice ? "border-gold-500" : "border-olive-300"}`}
+                  >
+                    {placedChoice?.reponse ?? "Déposer ici"}
+                  </button>
                   {showExerciseSolutions && <span className="mt-1 block border border-gold-300 bg-[#fffdf2] px-1 py-0.5 text-[10px] font-semibold text-olive-900 shadow">{field.reponse}</span>}
-                  {reviewedWrong && <span className="mt-1 block bg-red-50 px-1 py-0.5 text-[10px] font-semibold text-red-700">Réponse : {field.reponse}</span>}
+                  {reviewedWrong && hasAnswer && <span className="mt-1 block bg-red-50 px-1 py-0.5 text-[10px] font-semibold text-red-700">Réponse : {field.reponse}</span>}
                   {exerciseReviewed && isCorrect && <span className="mt-1 block bg-olive-50 px-1 py-0.5 text-[10px] font-semibold text-olive-800">Correct</span>}
-                </label>
+                </div>
               );
             })}
-          </div>
+          </div>}
+          {exerciseType === "affirmations" && (
+            <div className="mt-4 space-y-3">
+              {exerciseStatements.map((statement, index) => {
+                const selectedAnswer = statementAnswers[statement.id];
+                const isCorrect = selectedAnswer === statement.reponse;
+                const expectedAnswer = statement.reponse === "correct" ? "CORRECT" : "À CORRIGER";
+
+                return (
+                  <fieldset key={statement.id} className={`border p-3 ${exerciseReviewed ? isCorrect ? "border-olive-300 bg-olive-50/70" : "border-red-200 bg-red-50/60" : "border-olive-200 bg-white/70"}`}>
+                    <legend className="px-1 text-sm font-semibold leading-6 text-ink">{index + 1}. {statement.texte}</legend>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {([
+                        ["correct", "CORRECT"],
+                        ["a_corriger", "À CORRIGER"],
+                      ] as const).map(([value, label]) => (
+                        <label key={value} className={`flex cursor-pointer items-center gap-2 border px-3 py-2 text-xs font-semibold transition-colors ${selectedAnswer === value ? "border-olive-600 bg-olive-100 text-olive-900" : "border-olive-100 bg-white text-ink/70 hover:border-gold-500"}`}>
+                          <input
+                            type="radio"
+                            name={`statement-${statement.id}`}
+                            value={value}
+                            checked={selectedAnswer === value}
+                            onChange={() => {
+                              setStatementAnswers((current) => ({ ...current, [statement.id]: value }));
+                              setExerciseReviewed(false);
+                            }}
+                            className="accent-[#536044]"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    {showExerciseSolutions && <p className="mt-2 text-xs font-semibold text-olive-800">Réponse attendue : {expectedAnswer}</p>}
+                    {exerciseReviewed && (
+                      <p className={`mt-2 text-xs font-semibold ${isCorrect ? "text-olive-800" : "text-red-700"}`}>
+                        {isCorrect ? "Bonne réponse." : `À corriger. Réponse attendue : ${expectedAnswer}.`}
+                      </p>
+                    )}
+                  </fieldset>
+                );
+              })}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setExerciseReviewed(true)}
-            disabled={!exerciseFields.every((field) => Boolean(exerciseAnswers[field.id]?.trim()))}
+            disabled={exerciseType === "affirmations"
+              ? !exerciseStatements.every((statement) => Boolean(statementAnswers[statement.id]))
+              : !exerciseFields.every((field) => Boolean(exerciseAnswers[field.id]))}
             className="mt-4 bg-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Vérifier le schéma
+            Vérifier l’exercice
           </button>
           {exerciseReviewed && <p role="status" className="mt-3 text-sm text-olive-800">{correctExerciseCount}/{exerciseFields.length} réponses correctes.</p>}
         </section>

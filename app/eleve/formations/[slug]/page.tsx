@@ -28,6 +28,12 @@ type DiagramField = {
   y: number;
 };
 
+type ExerciseStatement = {
+  id: string;
+  texte: string;
+  reponse: "correct" | "a_corriger";
+};
+
 type CourseQuiz = {
   id: string;
   titre: string;
@@ -35,6 +41,9 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
+  exercice_type: "schema" | "affirmations";
+  exercice_consigne: string;
+  exercice_items: ExerciseStatement[];
 };
 
 type CourseModule = {
@@ -126,26 +135,30 @@ export default async function EleveFormationPage({
     redirect(`/eleve/formations/${safeSlug}/paiement`);
   }
 
-  const { data: modulesData } = await supabase
-    .from("modules")
-    .select(
-      "id, titre, description, image_url, video_url, audio_url, position, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position))"
-    )
-    .eq("formation_id", formation.id)
-    .order("position");
-
-  const { data: quizData, error: courseError } = await supabase.rpc("get_student_module_quizzes", {
-    p_formation_id: formation.id,
-  });
+  const [
+    { data: modulesData },
+    { data: quizData, error: courseError },
+    { data: lessonProgress },
+  ] = await Promise.all([
+    supabase
+      .from("modules")
+      .select(
+        "id, titre, description, image_url, video_url, audio_url, position, chapitres(id, titre, description, image_url, video_url, audio_url, position, lecons(id, titre, description, contenu, image_url, video_url, audio_url, pdf_url, duree_minutes, position))"
+      )
+      .eq("formation_id", formation.id)
+      .order("position"),
+    supabase.rpc("get_student_module_quizzes", {
+      p_formation_id: formation.id,
+    }),
+    supabase
+      .from("lesson_progress")
+      .select("lecon_id")
+      .eq("eleve_id", user.id)
+      .eq("formation_id", formation.id),
+  ]);
   if (courseError) {
     console.error("Erreur de chargement des quiz élève:", courseError.message, courseError.code);
   }
-
-  const { data: lessonProgress } = await supabase
-    .from("lesson_progress")
-    .select("lecon_id")
-    .eq("eleve_id", user.id)
-    .eq("formation_id", formation.id);
 
   const modules = (modulesData ?? []) as unknown as Module[];
   const completedLessonIds = new Set((lessonProgress ?? []).map((item) => item.lecon_id));
@@ -161,16 +174,25 @@ export default async function EleveFormationPage({
   );
   const quizGroups = (quizData ?? []) as unknown as QuizGroup[];
   const quizIds = quizGroups.flatMap((group) => group.quizzes.map((quiz) => quiz.id));
-  const exerciseByQuizId = new Map<string, { exercice_image_url: string | null; exercice_champs: DiagramField[] }>();
+  const exerciseByQuizId = new Map<string, {
+    exercice_image_url: string | null;
+    exercice_champs: DiagramField[];
+    exercice_type: "schema" | "affirmations";
+    exercice_consigne: string;
+    exercice_items: ExerciseStatement[];
+  }>();
   if (quizIds.length > 0) {
     const { data: exerciseData } = await supabase
       .from("module_quizzes")
-      .select("id, exercice_image_url, exercice_champs")
+      .select("id, exercice_image_url, exercice_champs, exercice_type, exercice_consigne, exercice_items")
       .in("id", quizIds);
     for (const exercise of exerciseData ?? []) {
       exerciseByQuizId.set(exercise.id, {
         exercice_image_url: exercise.exercice_image_url,
         exercice_champs: (exercise.exercice_champs ?? []) as DiagramField[],
+        exercice_type: exercise.exercice_type ?? "schema",
+        exercice_consigne: exercise.exercice_consigne ?? "",
+        exercice_items: (exercise.exercice_items ?? []) as ExerciseStatement[],
       });
     }
   }
@@ -180,6 +202,9 @@ export default async function EleveFormationPage({
       ...quiz,
       exercice_image_url: exerciseByQuizId.get(quiz.id)?.exercice_image_url ?? null,
       exercice_champs: exerciseByQuizId.get(quiz.id)?.exercice_champs ?? [],
+      exercice_type: exerciseByQuizId.get(quiz.id)?.exercice_type ?? "schema",
+      exercice_consigne: exerciseByQuizId.get(quiz.id)?.exercice_consigne ?? "",
+      exercice_items: exerciseByQuizId.get(quiz.id)?.exercice_items ?? [],
     })),
   }));
   const quizzesByChapter = new Map(quizGroupsWithExercises.map((group) => [group.modulePosition, group.quizzes]));
@@ -241,7 +266,7 @@ export default async function EleveFormationPage({
           </p>
         )}
 
-        <section className="hidden">
+        {false && <section className="hidden">
           <aside className="border border-olive-300/70 bg-[#f9f8f0] p-5 shadow-[0_12px_30px_rgba(48,53,43,0.06)] lg:sticky lg:top-6">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">Dans ce cours</p>
             <h2 className="mt-2 text-xl text-olive-800">Programme</h2>
@@ -382,6 +407,9 @@ export default async function EleveFormationPage({
                               scorePassage={quiz.score_passage}
                               exerciseImageUrl={quiz.exercice_image_url}
                               exerciseFields={quiz.exercice_champs}
+                              exerciseType={quiz.exercice_type}
+                              exerciseInstruction={quiz.exercice_consigne}
+                              exerciseStatements={quiz.exercice_items}
                               questions={[...quiz.quiz_questions]
                                 .sort((a, b) => a.position - b.position)
                                 .map((question) => ({
@@ -398,7 +426,7 @@ export default async function EleveFormationPage({
               </div>
             )}
           </div>
-        </section>
+        </section>}
       </div>
     </main>
   );

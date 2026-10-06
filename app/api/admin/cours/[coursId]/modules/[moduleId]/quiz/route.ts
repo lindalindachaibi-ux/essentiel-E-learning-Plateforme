@@ -22,15 +22,29 @@ export async function POST(request: Request, { params }: RouteContext) {
   const quizPayload = quiz as Record<string, unknown>;
   const imageUrl = typeof quizPayload.exercice_image_url === "string" ? quizPayload.exercice_image_url.trim() : "";
   const fields = Array.isArray(quizPayload.exercice_champs) ? quizPayload.exercice_champs : [];
-  if (fields.some((field) => {
+  const exerciseType = quizPayload.exercice_type === "affirmations" ? "affirmations" : "schema";
+  const instruction = typeof quizPayload.exercice_consigne === "string" ? quizPayload.exercice_consigne.trim() : "";
+  const statements = Array.isArray(quizPayload.exercice_items) ? quizPayload.exercice_items : [];
+  const invalidFields = fields.some((field) => {
     if (!field || typeof field !== "object") return true;
     const item = field as Record<string, unknown>;
     return typeof item.libelle !== "string" || !item.libelle.trim()
       || typeof item.reponse !== "string" || !item.reponse.trim()
       || typeof item.x !== "number" || item.x < 0 || item.x > 100
       || typeof item.y !== "number" || item.y < 0 || item.y > 100;
-  }) || (fields.length > 0 && !imageUrl)) {
+  });
+  const invalidStatements = statements.some((statement) => {
+    if (!statement || typeof statement !== "object") return true;
+    const item = statement as Record<string, unknown>;
+    return typeof item.id !== "string" || !item.id.trim()
+      || typeof item.texte !== "string" || !item.texte.trim()
+      || !["correct", "a_corriger"].includes(String(item.reponse));
+  });
+  if (exerciseType === "schema" && (invalidFields || (fields.length > 0 && !imageUrl))) {
     return NextResponse.json({ error: "Les champs du schéma sont invalides." }, { status: 400 });
+  }
+  if (exerciseType === "affirmations" && (!instruction || statements.length === 0 || invalidStatements)) {
+    return NextResponse.json({ error: "La consigne et les affirmations avec leur réponse attendue sont obligatoires." }, { status: 400 });
   }
 
   const { error } = await supabase.rpc("admin_save_module_quiz", {
@@ -48,10 +62,16 @@ export async function POST(request: Request, { params }: RouteContext) {
 
   const { error: exerciseError } = await supabase
     .from("module_quizzes")
-    .update({ exercice_image_url: imageUrl || null, exercice_champs: fields })
+    .update({
+      exercice_image_url: imageUrl || null,
+      exercice_champs: fields,
+      exercice_type: exerciseType,
+      exercice_consigne: instruction,
+      exercice_items: statements,
+    })
     .eq("module_id", params.moduleId);
   if (exerciseError) {
-    return NextResponse.json({ error: "Le quiz est enregistré, mais l’exercice sur schéma n’a pas pu être sauvegardé. Vérifiez que la migration de l’exercice a été appliquée." }, { status: 500 });
+    return NextResponse.json({ error: "Le quiz est enregistré, mais l’exercice n’a pas pu être sauvegardé. Vérifiez que les migrations de l’exercice ont été appliquées." }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

@@ -27,6 +27,12 @@ export type DiagramField = {
   y: number;
 };
 
+export type ExerciseStatement = {
+  id: string;
+  texte: string;
+  reponse: "correct" | "a_corriger";
+};
+
 type QuizDraft = {
   id?: string;
   titre: string;
@@ -34,6 +40,9 @@ type QuizDraft = {
   questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
+  exercice_type: "schema" | "affirmations";
+  exercice_consigne: string;
+  exercice_items: ExerciseStatement[];
 };
 
 type QuizEditorProps = {
@@ -69,6 +78,9 @@ export default function QuizEditor({
         ...initialQuiz,
         exercice_image_url: initialQuiz.exercice_image_url ?? "",
         exercice_champs: initialQuiz.exercice_champs ?? [],
+        exercice_type: initialQuiz.exercice_type ?? "schema",
+        exercice_consigne: initialQuiz.exercice_consigne ?? "",
+        exercice_items: initialQuiz.exercice_items ?? [],
       }
     : {
         titre: `Quiz - ${moduleTitre}`,
@@ -76,6 +88,9 @@ export default function QuizEditor({
         questions: [{ ...EMPTY_QUESTION, options: EMPTY_QUESTION.options.map((option) => ({ ...option })) }],
         exercice_image_url: "",
         exercice_champs: [],
+        exercice_type: "schema",
+        exercice_consigne: "",
+        exercice_items: [],
       });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +114,40 @@ export default function QuizEditor({
       exercice_champs: current.exercice_champs.map((field, fieldIndex) =>
         fieldIndex === index ? { ...field, ...changes } : field
       ),
+    }));
+  }
+
+  function updateExerciseStatement(index: number, changes: Partial<ExerciseStatement>) {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: current.exercice_items.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...changes } : item
+      ),
+    }));
+  }
+
+  function addExerciseStatement() {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: [...current.exercice_items, {
+        id: crypto.randomUUID(),
+        texte: "",
+        reponse: "correct",
+      }],
+    }));
+  }
+
+  function loadLymphaticExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_consigne: "Pour chaque geste, indiquez s’il est correct ou à corriger.",
+      exercice_items: [
+        { id: crypto.randomUUID(), texte: "Pression légère", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "Rythme lent et régulier", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "Gestes dirigés vers les ganglions", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "Pression forte ou douloureuse", reponse: "a_corriger" },
+        { id: crypto.randomUUID(), texte: "Ouverture ganglionnaire avant la zone", reponse: "correct" },
+      ],
     }));
   }
 
@@ -164,10 +213,16 @@ export default function QuizEditor({
       return "Le score de passage doit être compris entre 1 et 100.";
     }
     if (draft.questions.length < 1) return "Ajoutez au moins une question au quiz.";
-    if (draft.exercice_champs.length > 0 && !draft.exercice_image_url) return "Ajoutez une image au schéma.";
-    for (const [index, field] of draft.exercice_champs.entries()) {
-      if (!field.libelle.trim() || !field.reponse.trim()) return `Complétez le libellé et la réponse du champ ${index + 1}.`;
-      if (field.x < 0 || field.x > 100 || field.y < 0 || field.y > 100) return `La position du champ ${index + 1} doit être comprise entre 0 et 100 %.`;
+    if (draft.exercice_type === "schema") {
+      if (draft.exercice_champs.length > 0 && !draft.exercice_image_url) return "Ajoutez une image au schéma.";
+      for (const [index, field] of draft.exercice_champs.entries()) {
+        if (!field.libelle.trim() || !field.reponse.trim()) return `Complétez le libellé et la réponse du champ ${index + 1}.`;
+        if (field.x < 0 || field.x > 100 || field.y < 0 || field.y > 100) return `La position du champ ${index + 1} doit être comprise entre 0 et 100 %.`;
+      }
+    } else {
+      if (!draft.exercice_consigne.trim()) return "Renseignez la consigne de l’exercice.";
+      if (draft.exercice_items.length < 1) return "Ajoutez au moins une affirmation à l’exercice.";
+      if (draft.exercice_items.some((item) => !item.texte.trim())) return "Complétez toutes les affirmations de l’exercice.";
     }
 
     for (const [index, question] of draft.questions.entries()) {
@@ -258,10 +313,19 @@ export default function QuizEditor({
           </section>
 
           <section className="mt-5 border border-olive-200 bg-white/80 p-5 md:p-6">
-            <div className="border-b border-olive-100 pb-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-600">Exercice sur schéma</p>
-              <h2 className="mt-1 text-xl text-olive-800">Image et zones à compléter</h2>
+            <div className="grid gap-4 border-b border-olive-100 pb-4 md:grid-cols-[1fr_250px] md:items-end">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-600">Exercice pédagogique</p>
+                <h2 className="mt-1 text-xl text-olive-800">Format et contenu de l’exercice</h2>
+              </div>
+              <label className={labelClass}>Type d’exercice
+                <select value={draft.exercice_type} onChange={(event) => setDraft((current) => ({ ...current, exercice_type: event.target.value as QuizDraft["exercice_type"] }))} className={inputClass}>
+                  <option value="schema">Schéma à compléter</option>
+                  <option value="affirmations">Correct / À corriger</option>
+                </select>
+              </label>
             </div>
+            {draft.exercice_type === "schema" ? <>
             <div className="mt-4">
               <AssetUploadField
                 label="Image du schéma sans réponses"
@@ -307,6 +371,33 @@ export default function QuizEditor({
                   </div>
                 )}
               </>
+            )}
+            </> : (
+              <div className="mt-4">
+                <label className={labelClass}>Consigne
+                  <textarea rows={2} value={draft.exercice_consigne} onChange={(event) => setDraft((current) => ({ ...current, exercice_consigne: event.target.value }))} className={inputClass} />
+                </label>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={addExerciseStatement} className="border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter une affirmation</button>
+                  <button type="button" onClick={loadLymphaticExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exemple du drainage lymphatique</button>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {draft.exercice_items.map((item, index) => (
+                    <div key={item.id} className="grid gap-3 border border-olive-100 bg-[#fffdf8] p-3 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
+                      <label className={labelClass}>Affirmation {index + 1}
+                        <input value={item.texte} onChange={(event) => updateExerciseStatement(index, { texte: event.target.value })} className={inputClass} />
+                      </label>
+                      <label className={labelClass}>Réponse attendue
+                        <select value={item.reponse} onChange={(event) => updateExerciseStatement(index, { reponse: event.target.value as ExerciseStatement["reponse"] })} className={inputClass}>
+                          <option value="correct">CORRECT</option>
+                          <option value="a_corriger">À CORRIGER</option>
+                        </select>
+                      </label>
+                      <button type="button" onClick={() => setDraft((current) => ({ ...current, exercice_items: current.exercice_items.filter((_, itemIndex) => itemIndex !== index) }))} aria-label={`Supprimer l’affirmation ${index + 1}`} className="px-2 py-2 text-xs font-semibold text-red-700">Supprimer</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </section>
 

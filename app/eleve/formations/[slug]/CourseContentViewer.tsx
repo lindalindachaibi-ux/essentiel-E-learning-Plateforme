@@ -27,6 +27,12 @@ type DiagramField = {
   y: number;
 };
 
+type ExerciseStatement = {
+  id: string;
+  texte: string;
+  reponse: "correct" | "a_corriger";
+};
+
 type CourseQuiz = {
   id: string;
   titre: string;
@@ -34,6 +40,9 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
+  exercice_type: "schema" | "affirmations";
+  exercice_consigne: string;
+  exercice_items: ExerciseStatement[];
 };
 
 type Lesson = {
@@ -368,6 +377,9 @@ export default function CourseContentViewer({
               scorePassage={quiz.score_passage}
               exerciseImageUrl={quiz.exercice_image_url}
               exerciseFields={quiz.exercice_champs}
+              exerciseType={quiz.exercice_type}
+              exerciseInstruction={quiz.exercice_consigne}
+              exerciseStatements={quiz.exercice_items}
               questions={[...quiz.quiz_questions]
                 .sort((a, b) => a.position - b.position)
                 .map((question) => ({

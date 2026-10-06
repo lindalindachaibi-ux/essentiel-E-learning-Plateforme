@@ -8,6 +8,9 @@ type QuizDraft = {
   score_passage: number;
   exercice_image_url: string | null;
   exercice_champs: import("./QuizEditor").DiagramField[];
+  exercice_type: "schema" | "affirmations";
+  exercice_consigne: string;
+  exercice_items: import("./QuizEditor").ExerciseStatement[];
   questions: {
     id: string;
     enonce: string;
@@ -52,7 +55,7 @@ export default async function AdminQuizPage({
 
   const { data: exerciseData } = await supabase
     .from("module_quizzes")
-    .select("exercice_image_url, exercice_champs")
+    .select("exercice_image_url, exercice_champs, exercice_type, exercice_consigne, exercice_items")
     .eq("module_id", module.id)
     .maybeSingle();
 
@@ -60,6 +63,9 @@ export default async function AdminQuizPage({
   if (initialQuiz && exerciseData) {
     initialQuiz.exercice_image_url = exerciseData.exercice_image_url;
     initialQuiz.exercice_champs = (exerciseData.exercice_champs ?? []) as QuizDraft["exercice_champs"];
+    initialQuiz.exercice_type = exerciseData.exercice_type ?? "schema";
+    initialQuiz.exercice_consigne = exerciseData.exercice_consigne ?? "";
+    initialQuiz.exercice_items = (exerciseData.exercice_items ?? []) as QuizDraft["exercice_items"];
   }
 
   return (
