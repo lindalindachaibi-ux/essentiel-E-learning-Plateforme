@@ -220,6 +220,28 @@ export default function CourseContentViewer({
                   <span className="mt-1 block text-sm font-semibold text-olive-900">{courseModule.titre}</span>
                   <span className="mt-1 block text-xs text-ink/55">{chapterCount} chapitre{chapterCount > 1 ? "s" : ""}</span>
                 </button>
+                <div className="ml-3 mt-1 space-y-1 border-l border-olive-200 pl-2">
+                  {[...(courseModule.chapitres || [])].sort((a, b) => a.position - b.position).map((chapter) => {
+                    const chapterIndex = lessonNavigation.findIndex((item) => item.chapter.id === chapter.id);
+                    const chapterActive = current.chapter.id === chapter.id;
+                    const chapterLessonCount = chapter.lecons?.length ?? 0;
+
+                    return (
+                      <button
+                        key={chapter.id}
+                        type="button"
+                        disabled={chapterIndex < 0}
+                        onClick={() => chapterIndex >= 0 && goToLesson(chapterIndex)}
+                        aria-current={chapterActive ? "step" : undefined}
+                        className={`w-full border-l-2 px-2 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${chapterActive ? "border-gold-500 bg-white text-olive-900" : "border-transparent text-ink/65 hover:border-olive-300 hover:bg-white/70"}`}
+                      >
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-gold-700">Chapitre {chapter.position}</span>
+                        <span className="mt-0.5 block text-xs leading-5">{chapter.titre}</span>
+                        <span className="mt-0.5 block text-[10px] text-ink/45">{chapterLessonCount} leçon{chapterLessonCount > 1 ? "s" : ""}</span>
+                      </button>
+                    );
+                  })}
+                </div>
                 {moduleQuizzes.map((quiz) => (
                   <button
                     key={quiz.id}
