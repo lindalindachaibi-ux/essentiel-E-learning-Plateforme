@@ -201,7 +201,7 @@ export default function Quiz({
         <section className="min-w-0 border-t border-olive-200 pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-600">Exercice visuel</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-600">Exercice pédagogique</p>
               <h5 className="mt-1 text-xl text-olive-800">Complétez le schéma</h5>
             </div>
             <button
