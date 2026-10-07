@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" role="img" aria-label="Illustration du visage avec repères sur le front, les joues, le menton et le contour des yeux">
+  <rect width="900" height="1000" fill="#fffdf8" />
+  <path d="M315 760 C300 835 280 875 235 920 M585 760 C600 835 620 875 665 920" fill="none" stroke="#536044" stroke-width="18" stroke-linecap="round" />
+  <path d="M450 115 C305 115 230 235 235 425 C240 625 330 775 450 805 C570 775 660 625 665 425 C670 235 595 115 450 115Z" fill="#f5e8dc" stroke="#536044" stroke-width="12" />
+  <path d="M235 340 C195 130 320 65 450 65 C580 65 705 130 665 340 C625 255 570 220 510 205 C430 255 335 270 235 340Z" fill="#536044" />
+  <path d="M285 415 C325 385 365 385 400 410 M500 410 C535 385 575 385 615 415" fill="none" stroke="#536044" stroke-width="12" stroke-linecap="round" />
+  <path d="M300 465 C330 440 370 440 395 465 M505 465 C530 440 570 440 600 465" fill="#fffdf8" stroke="#536044" stroke-width="8" />
+  <ellipse cx="350" cy="455" rx="12" ry="16" fill="#536044" />
+  <ellipse cx="550" cy="455" rx="12" ry="16" fill="#536044" />
+  <path d="M450 460 C445 525 420 585 425 610 C435 628 465 628 475 610" fill="none" stroke="#9a715d" stroke-width="9" stroke-linecap="round" />
+  <path d="M385 680 C420 700 480 700 515 680" fill="none" stroke="#9a5944" stroke-width="9" stroke-linecap="round" />
+  <path d="M395 715 C425 735 475 735 505 715" fill="none" stroke="#9a715d" stroke-width="5" stroke-linecap="round" />
+  <g fill="#bd9145" stroke="#fffdf8" stroke-width="7" font-family="sans-serif" font-size="28" font-weight="700" text-anchor="middle">
+    <circle cx="450" cy="285" r="29" /><text x="450" y="295" fill="#ffffff" stroke="none">1</text>
+    <circle cx="620" cy="535" r="29" /><text x="620" y="545" fill="#ffffff" stroke="none">2</text>
+    <circle cx="450" cy="755" r="29" /><text x="450" y="765" fill="#ffffff" stroke="none">3</text>
+    <circle cx="350" cy="455" r="29" /><text x="350" y="465" fill="#ffffff" stroke="none">4</text>
+  </g>
+</svg>

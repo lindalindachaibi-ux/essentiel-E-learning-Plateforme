@@ -31,7 +31,7 @@ type DiagramField = {
 type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger";
+  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
 };
 
 type CourseQuiz = {
@@ -41,7 +41,7 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -177,7 +177,7 @@ export default async function EleveFormationPage({
   const exerciseByQuizId = new Map<string, {
     exercice_image_url: string | null;
     exercice_champs: DiagramField[];
-    exercice_type: "schema" | "affirmations";
+    exercice_type: "schema" | "affirmations" | "ordre" | "association";
     exercice_consigne: string;
     exercice_items: ExerciseStatement[];
   }>();

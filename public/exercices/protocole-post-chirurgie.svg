@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" role="img" aria-label="Colonnes À faire et À éviter à compléter avec des cartes">
+  <rect width="900" height="900" fill="#fffdf8" />
+  <rect x="28" y="28" width="414" height="844" fill="#f3f5ee" stroke="#aab39b" stroke-width="3" />
+  <rect x="458" y="28" width="414" height="844" fill="#faf1e8" stroke="#d7b59c" stroke-width="3" />
+  <rect x="28" y="28" width="414" height="100" fill="#536044" />
+  <rect x="458" y="28" width="414" height="100" fill="#9a5944" />
+  <g font-family="sans-serif" font-size="38" font-weight="700" text-anchor="middle">
+    <text x="235" y="91" fill="#ffffff">À FAIRE</text>
+    <text x="665" y="91" fill="#ffffff">À ÉVITER</text>
+  </g>
+  <g fill="#fffdf8" stroke="#aab39b" stroke-width="3">
+    <rect x="52" y="130" width="366" height="108" />
+    <rect x="52" y="260" width="366" height="108" />
+    <rect x="52" y="390" width="366" height="108" />
+    <rect x="52" y="520" width="366" height="108" />
+    <rect x="52" y="650" width="366" height="108" />
+  </g>
+  <g fill="#fffdf8" stroke="#d7b59c" stroke-width="3">
+    <rect x="482" y="185" width="366" height="125" />
+    <rect x="482" y="330" width="366" height="125" />
+    <rect x="482" y="475" width="366" height="125" />
+    <rect x="482" y="620" width="366" height="125" />
+  </g>
+  <g fill="#bd9145" font-family="sans-serif" font-size="34" font-weight="700" text-anchor="middle">
+    <text x="76" y="194">1</text>
+    <text x="76" y="324">2</text>
+    <text x="76" y="454">3</text>
+    <text x="76" y="584">4</text>
+    <text x="76" y="714">5</text>
+    <text x="506" y="257">1</text>
+    <text x="506" y="402">2</text>
+    <text x="506" y="547">3</text>
+    <text x="506" y="692">4</text>
+  </g>
+</svg>

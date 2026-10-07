@@ -30,7 +30,7 @@ export type DiagramField = {
 export type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger";
+  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
 };
 
 type QuizDraft = {
@@ -40,7 +40,7 @@ type QuizDraft = {
   questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -63,6 +63,8 @@ const EMPTY_QUESTION: QuizQuestion = {
     { texte: "", est_correcte: false },
   ],
 };
+
+const CELLULITE_TYPES = ["aqueuse", "adipeuse", "fibreuse", "mixte"] as const;
 
 export default function QuizEditor({
   coursId,
@@ -132,7 +134,11 @@ export default function QuizEditor({
       exercice_items: [...current.exercice_items, {
         id: crypto.randomUUID(),
         texte: "",
-        reponse: "correct",
+        reponse: current.exercice_type === "ordre"
+          ? current.exercice_items.length + 1
+          : current.exercice_type === "association"
+            ? CELLULITE_TYPES[current.exercice_items.length % CELLULITE_TYPES.length]
+            : "correct",
       }],
     }));
   }
@@ -140,6 +146,7 @@ export default function QuizEditor({
   function loadLymphaticExample() {
     setDraft((current) => ({
       ...current,
+      exercice_type: "affirmations",
       exercice_consigne: "Pour chaque geste, indiquez s’il est correct ou à corriger.",
       exercice_items: [
         { id: crypto.randomUUID(), texte: "Pression légère", reponse: "correct" },
@@ -148,6 +155,198 @@ export default function QuizEditor({
         { id: crypto.randomUUID(), texte: "Pression forte ou douloureuse", reponse: "a_corriger" },
         { id: crypto.randomUUID(), texte: "Ouverture ganglionnaire avant la zone", reponse: "correct" },
       ],
+    }));
+  }
+
+  function loadPostoperativeExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "affirmations",
+      exercice_image_url: null,
+      exercice_champs: [],
+      exercice_consigne: "Cas : cliente après chirurgie esthétique avec gonflement, ecchymoses et sensibilité. Cochez les éléments à observer avant tout soin et identifiez les gestes inadaptés : CORRECT pour les éléments à observer ou les conduites adaptées, À CORRIGER pour les gestes à éviter.",
+      exercice_items: [
+        { id: crypto.randomUUID(), texte: "À observer : gonflement", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À observer : ecchymoses", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À observer : sensibilité", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À observer : douleur", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À observer : évolution des tissus", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À respecter : recommandations médicales", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "Geste adapté : doux, progressif et non douloureux", reponse: "correct" },
+        { id: crypto.randomUUID(), texte: "À éviter : pression excessive", reponse: "a_corriger" },
+        { id: crypto.randomUUID(), texte: "À éviter : geste agressif", reponse: "a_corriger" },
+        { id: crypto.randomUUID(), texte: "À éviter : travail sur une zone inquiétante", reponse: "a_corriger" },
+      ],
+    }));
+  }
+
+  function loadPostSurgeryProtocolExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "schema",
+      exercice_image_url: "/exercices/protocole-post-chirurgie.svg",
+      exercice_champs: [
+        { id: "protocole-faire-1", libelle: "À FAIRE", reponse: "Lavage des mains", x: 26, y: 20.4 },
+        { id: "protocole-faire-2", libelle: "À FAIRE", reponse: "Désinfection", x: 26, y: 34.9 },
+        { id: "protocole-faire-3", libelle: "À FAIRE", reponse: "Observation des tissus et rougeurs", x: 26, y: 49.3 },
+        { id: "protocole-faire-4", libelle: "À FAIRE", reponse: "Suivi de l’évolution", x: 26, y: 63.8 },
+        { id: "protocole-faire-5", libelle: "À FAIRE", reponse: "Respect des recommandations médicales", x: 26, y: 78.2 },
+        { id: "protocole-eviter-1", libelle: "À ÉVITER", reponse: "Pression agressive", x: 74, y: 27.5 },
+        { id: "protocole-eviter-2", libelle: "À ÉVITER", reponse: "Geste douloureux", x: 74, y: 43.6 },
+        { id: "protocole-eviter-3", libelle: "À ÉVITER", reponse: "Mouvement brusque", x: 74, y: 59.7 },
+        { id: "protocole-eviter-4", libelle: "À ÉVITER", reponse: "Travail sur une zone inflammée", x: 74, y: 75.8 },
+      ],
+      exercice_consigne: "Classez les cartes dans les deux colonnes : À FAIRE / À ÉVITER.",
+      exercice_items: [],
+    }));
+  }
+
+  function loadWelcomeLoyaltyExample() {
+    const qualitiesQuestionText = "Quelles sont deux qualités relationnelles indispensables ?";
+    const hasOnlyBlankQuestion = draft.questions.length === 1
+      && !draft.questions[0].enonce.trim()
+      && draft.questions[0].options.every((option) => !option.texte.trim());
+    setDraft((current) => {
+      const existingQuestion = current.questions.find((question) => question.enonce === qualitiesQuestionText);
+      const qualitiesQuestion: QuizQuestion = {
+        id: existingQuestion?.id ?? (hasOnlyBlankQuestion ? current.questions[0].id : undefined),
+        enonce: qualitiesQuestionText,
+        type: "multiple",
+        explication: "Le corrigé retient l’écoute, le respect, la bienveillance et le professionnalisme.",
+        options: [
+          { texte: "Écoute et respect", est_correcte: true },
+          { texte: "Bienveillance et professionnalisme", est_correcte: true },
+          { texte: "Précipitation et familiarité excessive", est_correcte: false },
+          { texte: "Jugement et manque d’attention", est_correcte: false },
+        ],
+      };
+
+      return {
+        ...current,
+        exercice_type: "schema",
+        exercice_image_url: "/exercices/parcours-accueil-fidelisation.svg",
+        exercice_champs: [
+          { id: "accueil-1", libelle: "Étape 1", reponse: "Accueil professionnel", x: 26, y: 22 },
+          { id: "accueil-2", libelle: "Étape 2", reponse: "Bilan esthétique personnalisé", x: 74, y: 22 },
+          { id: "accueil-3", libelle: "Étape 3", reponse: "Définition des objectifs", x: 74, y: 50 },
+          { id: "accueil-4", libelle: "Étape 4", reponse: "Conseils adaptés", x: 26, y: 50 },
+          { id: "accueil-5", libelle: "Étape 5", reponse: "Suivi et motivation", x: 26, y: 78 },
+          { id: "accueil-6", libelle: "Étape 6", reponse: "Fidélisation", x: 74, y: 78 },
+        ],
+        exercice_consigne: "Remettez dans l’ordre les étapes du parcours d’accueil et de fidélisation.",
+        exercice_items: [],
+        questions: existingQuestion
+          ? current.questions.map((question) => question.enonce === qualitiesQuestionText ? qualitiesQuestion : question)
+          : hasOnlyBlankQuestion ? [qualitiesQuestion] : [...current.questions, qualitiesQuestion],
+      };
+    });
+  }
+
+  function loadCelluliteCaseExample() {
+    const previousCaseQuestionTexts = new Set([
+      "Étude de cas : cliente de 35 ans, cellulite cuisses/fessiers, jambes lourdes, activité physique limitée, rétention d’eau et zones fibreuses. Quel type de cellulite est probable ?",
+      "Quels sont les objectifs de la prise en charge ?",
+      "Quelles trois techniques sont adaptées à ce profil ?",
+      "Quelle fréquence de cure est indiquée dans le support ?",
+    ]);
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "schema",
+      exercice_image_url: "/exercices/etude-cas-cellulite-jambes-lourdes.svg",
+      exercice_champs: [
+        { id: "cas-cellulite-type", libelle: "Type probable", reponse: "Cellulite mixte (rétention + zones fibreuses)", x: 76, y: 46 },
+        { id: "cas-cellulite-objectifs", libelle: "Objectifs", reponse: "Stimuler circulation, réduire rétention, améliorer tissus, raffermir", x: 76, y: 61 },
+        { id: "cas-cellulite-techniques", libelle: "3 techniques", reponse: "Drainage lymphatique + palper-rouler adapté + massage remodelant", x: 76, y: 76 },
+        { id: "cas-cellulite-frequence", libelle: "Fréquence", reponse: "1 à 3 séances/semaine, cure progressive sur plusieurs semaines", x: 76, y: 91 },
+      ],
+      exercice_consigne: "Étudiez le cas puis complétez les quatre champs avec le type probable, les objectifs, trois techniques et la fréquence de cure.",
+      exercice_items: [],
+      questions: current.questions.filter((question) => !previousCaseQuestionTexts.has(question.enonce)),
+    }));
+  }
+
+  function loadDrainageOrderExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "ordre",
+      exercice_image_url: null,
+      exercice_champs: [],
+      exercice_consigne: "Numérotez de 1 à 5 les étapes de la séance corps.",
+      exercice_items: [
+        { id: crypto.randomUUID(), texte: "Drainage des jambes", reponse: 2 },
+        { id: crypto.randomUUID(), texte: "Ouverture ganglionnaire", reponse: 1 },
+        { id: crypto.randomUUID(), texte: "Drainage du ventre", reponse: 3 },
+        { id: crypto.randomUUID(), texte: "Drainage des bras", reponse: 4 },
+        { id: crypto.randomUUID(), texte: "Drainage du dos", reponse: 5 },
+      ],
+    }));
+  }
+
+  function loadCelluliteAssociationExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "association",
+      exercice_image_url: null,
+      exercice_champs: [],
+      exercice_consigne: "Associez les 4 profils aux types : aqueuse, adipeuse, fibreuse, mixte.",
+      exercice_items: [
+        { id: crypto.randomUUID(), texte: "A · Rétention d’eau / jambes lourdes", reponse: "aqueuse" },
+        { id: crypto.randomUUID(), texte: "B · Amas graisseux souples", reponse: "adipeuse" },
+        { id: crypto.randomUUID(), texte: "C · Tissus durs / parfois douloureux", reponse: "fibreuse" },
+        { id: crypto.randomUUID(), texte: "D · Eau + graisse + fibrose", reponse: "mixte" },
+      ],
+    }));
+  }
+
+  function loadRemodelingCourseExample() {
+    const zonesQuestionText = "Quelles zones peuvent être ciblées dans une cure remodelante ?";
+    const zoneOptions = ["Ventre", "Taille", "Hanches", "Cuisses", "Fessiers", "Bras"];
+    setDraft((current) => {
+      const existingQuestion = current.questions.find((question) => question.enonce === zonesQuestionText);
+      const hasOnlyBlankQuestion = current.questions.length === 1
+        && !current.questions[0].enonce.trim()
+        && current.questions[0].options.every((option) => !option.texte.trim());
+      const zonesQuestion: QuizQuestion = {
+        id: existingQuestion?.id ?? (hasOnlyBlankQuestion ? current.questions[0].id : undefined),
+        enonce: zonesQuestionText,
+        type: "multiple",
+        explication: "Les zones possibles sont le ventre, la taille, les hanches, les cuisses, les fessiers et les bras.",
+        options: zoneOptions.map((texte) => ({ texte, est_correcte: true })),
+      };
+
+      return {
+        ...current,
+        exercice_type: "schema",
+        exercice_image_url: "/exercices/cure-remodelante.svg",
+        exercice_champs: [
+          { id: "remodelage-1", libelle: "Étape 1", reponse: "Échauffement des tissus", x: 27.2, y: 18 },
+          { id: "remodelage-2", libelle: "Étape 2", reponse: "Drainage lymphatique", x: 72.8, y: 18 },
+          { id: "remodelage-3", libelle: "Étape 3", reponse: "Travail remodelant", x: 27.2, y: 50 },
+          { id: "remodelage-4", libelle: "Étape 4", reponse: "Raffermissement", x: 72.8, y: 50 },
+          { id: "remodelage-5", libelle: "Étape 5", reponse: "Relaxation finale", x: 50, y: 82 },
+        ],
+        exercice_consigne: "Complétez le parcours en 5 étapes : préparation/échauffement, drainage, travail remodelant, raffermissement, relaxation finale.",
+        exercice_items: [],
+        questions: existingQuestion
+          ? current.questions.map((question) => question.enonce === zonesQuestionText ? zonesQuestion : question)
+          : hasOnlyBlankQuestion ? [zonesQuestion] : [...current.questions, zonesQuestion],
+      };
+    });
+  }
+
+  function loadFacialProtocolExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "schema",
+      exercice_image_url: "/exercices/protocole-facial.svg",
+      exercice_champs: [
+        { id: "facial-front", libelle: "Front → ?", reponse: "Tempes", x: 50, y: 27 },
+        { id: "facial-joues", libelle: "Joues → ?", reponse: "Zones latérales / ganglionnaires", x: 76, y: 49 },
+        { id: "facial-menton", libelle: "Menton / contour bouche → ?", reponse: "Zones cervicales", x: 50, y: 72 },
+        { id: "facial-yeux", libelle: "Zone la plus fragile → ?", reponse: "Contour des yeux : pression extrêmement légère", x: 24, y: 44 },
+      ],
+      exercice_consigne: "Sur le visage, associez chaque zone à sa direction de drainage. Identifiez aussi la zone qui nécessite une pression extrêmement légère.",
+      exercice_items: [],
     }));
   }
 
@@ -223,6 +422,21 @@ export default function QuizEditor({
       if (!draft.exercice_consigne.trim()) return "Renseignez la consigne de l’exercice.";
       if (draft.exercice_items.length < 1) return "Ajoutez au moins une affirmation à l’exercice.";
       if (draft.exercice_items.some((item) => !item.texte.trim())) return "Complétez toutes les affirmations de l’exercice.";
+      if (draft.exercice_type === "ordre") {
+        const orderValues = draft.exercice_items.map((item) => item.reponse);
+        if (orderValues.some((value) => typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > orderValues.length)
+          || new Set(orderValues).size !== orderValues.length) {
+          return "Attribuez une seule fois chaque numéro de 1 à la dernière étape.";
+        }
+      }
+      if (draft.exercice_type === "association") {
+        const answers = draft.exercice_items.map((item) => item.reponse);
+        if (answers.length !== CELLULITE_TYPES.length
+          || answers.some((answer) => !CELLULITE_TYPES.includes(answer as typeof CELLULITE_TYPES[number]))
+          || new Set(answers).size !== CELLULITE_TYPES.length) {
+          return "Associez les quatre profils à quatre types différents : aqueuse, adipeuse, fibreuse et mixte.";
+        }
+      }
     }
 
     for (const [index, question] of draft.questions.entries()) {
@@ -246,7 +460,6 @@ export default function QuizEditor({
       setError(validationError);
       return;
     }
-
     setBusy(true);
     try {
       const response = await fetch(`/api/admin/cours/${coursId}/modules/${moduleId}/quiz`, {
@@ -322,10 +535,17 @@ export default function QuizEditor({
                 <select value={draft.exercice_type} onChange={(event) => setDraft((current) => ({ ...current, exercice_type: event.target.value as QuizDraft["exercice_type"] }))} className={inputClass}>
                   <option value="schema">Schéma à compléter</option>
                   <option value="affirmations">Correct / À corriger</option>
+                  <option value="ordre">Remettre dans l’ordre</option>
+                  <option value="association">Associer des profils</option>
                 </select>
               </label>
             </div>
             {draft.exercice_type === "schema" ? <>
+            {moduleTitre.toLowerCase().includes("remodelage") && <button type="button" onClick={loadRemodelingCourseExample} className="mt-4 border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le schéma de la cure remodelante</button>}
+            {moduleTitre.toLowerCase().includes("protocoles post-chirurgie") && <button type="button" onClick={loadPostSurgeryProtocolExample} className="mt-4 border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le classement À FAIRE / À ÉVITER</button>}
+            {moduleTitre.toLowerCase().includes("bien-être") && <button type="button" onClick={loadWelcomeLoyaltyExample} className="mt-4 border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le parcours d’accueil et fidélisation</button>}
+            {(moduleTitre.toLowerCase().includes("facial") || moduleTitre.toLowerCase().includes("visage")) && <button type="button" onClick={loadFacialProtocolExample} className="mt-4 border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le protocole facial</button>}
+            {moduleTitre.toLowerCase().includes("pratique professionnelle") && <button type="button" onClick={loadCelluliteCaseExample} className="mt-4 border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’étude de cas cellulite en exercice</button>}
             <div className="mt-4">
               <AssetUploadField
                 label="Image du schéma sans réponses"
@@ -378,21 +598,35 @@ export default function QuizEditor({
                   <textarea rows={2} value={draft.exercice_consigne} onChange={(event) => setDraft((current) => ({ ...current, exercice_consigne: event.target.value }))} className={inputClass} />
                 </label>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" onClick={addExerciseStatement} className="border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter une affirmation</button>
-                  <button type="button" onClick={loadLymphaticExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exemple du drainage lymphatique</button>
+                  <button type="button" onClick={addExerciseStatement} className="border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter {draft.exercice_type === "ordre" ? "une étape" : draft.exercice_type === "association" ? "un profil" : "une affirmation"}</button>
+                  {draft.exercice_type === "affirmations" && (moduleTitre.toLowerCase().includes("post-op")
+                    ? <button type="button" onClick={loadPostoperativeExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le cas post-opératoire</button>
+                    : <button type="button" onClick={loadLymphaticExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exemple du drainage lymphatique</button>)}
+                  {draft.exercice_type === "ordre" && <button type="button" onClick={loadDrainageOrderExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exercice du drainage corps</button>}
+                  {draft.exercice_type === "association" && <button type="button" onClick={loadCelluliteAssociationExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger les profils de cellulite</button>}
                 </div>
                 <div className="mt-4 space-y-3">
                   {draft.exercice_items.map((item, index) => (
                     <div key={item.id} className="grid gap-3 border border-olive-100 bg-[#fffdf8] p-3 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
-                      <label className={labelClass}>Affirmation {index + 1}
+                      <label className={labelClass}>{draft.exercice_type === "ordre" ? `Étape ${index + 1}` : draft.exercice_type === "association" ? `Profil ${index + 1}` : `Affirmation ${index + 1}`}
                         <input value={item.texte} onChange={(event) => updateExerciseStatement(index, { texte: event.target.value })} className={inputClass} />
                       </label>
-                      <label className={labelClass}>Réponse attendue
+                      {draft.exercice_type === "ordre" ? <label className={labelClass}>Numéro attendu
+                        <input type="number" min="1" max={draft.exercice_items.length} step="1" value={typeof item.reponse === "number" ? item.reponse : ""} onChange={(event) => updateExerciseStatement(index, { reponse: Number(event.target.value) })} className={inputClass} />
+                      </label> : draft.exercice_type === "association" ? <label className={labelClass}>Type attendu
+                        <select value={typeof item.reponse === "string" ? item.reponse : ""} onChange={(event) => updateExerciseStatement(index, { reponse: event.target.value as ExerciseStatement["reponse"] })} className={inputClass}>
+                          <option value="">Choisir un type</option>
+                          <option value="aqueuse">Cellulite aqueuse</option>
+                          <option value="adipeuse">Cellulite adipeuse</option>
+                          <option value="fibreuse">Cellulite fibreuse</option>
+                          <option value="mixte">Cellulite mixte</option>
+                        </select>
+                      </label> : <label className={labelClass}>Réponse attendue
                         <select value={item.reponse} onChange={(event) => updateExerciseStatement(index, { reponse: event.target.value as ExerciseStatement["reponse"] })} className={inputClass}>
                           <option value="correct">CORRECT</option>
                           <option value="a_corriger">À CORRIGER</option>
                         </select>
-                      </label>
+                      </label>}
                       <button type="button" onClick={() => setDraft((current) => ({ ...current, exercice_items: current.exercice_items.filter((_, itemIndex) => itemIndex !== index) }))} aria-label={`Supprimer l’affirmation ${index + 1}`} className="px-2 py-2 text-xs font-semibold text-red-700">Supprimer</button>
                     </div>
                   ))}

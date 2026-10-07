@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400" role="img" aria-label="Étude de cas d’une cliente de 35 ans avec cellulite et jambes lourdes, à compléter">
+  <rect width="1000" height="1400" fill="#fffdf8" />
+  <text x="70" y="90" fill="#536044" font-family="sans-serif" font-size="42" font-weight="700">ÉTUDE DE CAS</text>
+  <rect x="55" y="125" width="890" height="310" fill="#f2f4ed" stroke="#aab39b" stroke-width="4" />
+  <g fill="#35402f" font-family="sans-serif" font-size="30">
+    <text x="90" y="195">Cliente de 35 ans</text>
+    <text x="90" y="255">Cellulite cuisses / fessiers</text>
+    <text x="90" y="315">Jambes lourdes · activité physique limitée</text>
+    <text x="90" y="375">Rétention d’eau + zones fibreuses</text>
+  </g>
+  <g fill="#ffffff" stroke="#536044" stroke-width="4">
+    <rect x="55" y="490" width="890" height="190" />
+    <rect x="55" y="700" width="890" height="190" />
+    <rect x="55" y="910" width="890" height="190" />
+    <rect x="55" y="1120" width="890" height="190" />
+  </g>
+  <g fill="#536044" font-family="sans-serif" font-size="30" font-weight="700">
+    <text x="90" y="555">Type probable</text>
+    <text x="90" y="765">Objectifs</text>
+    <text x="90" y="975">3 techniques</text>
+    <text x="90" y="1185">Fréquence de cure</text>
+  </g>
+  <g fill="#bd9145" font-family="sans-serif" font-size="26" font-weight="700" text-anchor="middle">
+    <text x="850" y="555">1</text>
+    <text x="850" y="765">2</text>
+    <text x="850" y="975">3</text>
+    <text x="850" y="1185">4</text>
+  </g>
+</svg>

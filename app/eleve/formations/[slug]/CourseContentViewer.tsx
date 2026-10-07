@@ -30,7 +30,7 @@ type DiagramField = {
 type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger";
+  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
 };
 
 type CourseQuiz = {
@@ -40,7 +40,7 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -118,6 +118,7 @@ export default function CourseContentViewer({
   const [showLessonContent, setShowLessonContent] = useState(false);
   const [pendingQuizId, setPendingQuizId] = useState<string | null>(null);
   const [completionOverrides, setCompletionOverrides] = useState<Record<string, boolean>>({});
+  const [chapterPages, setChapterPages] = useState<Record<string, number>>({});
   const current = lessonNavigation[currentIndex];
   const completedIds = new Set(completedLessonIds);
   Object.entries(completionOverrides).forEach(([lessonId, completed]) => {
@@ -155,6 +156,12 @@ export default function CourseContentViewer({
   const { lesson, module, chapter } = current;
 
   function goToLesson(index: number) {
+    const target = lessonNavigation[index];
+    if (target) {
+      const chapters = [...(target.module.chapitres || [])].sort((a, b) => a.position - b.position);
+      const chapterIndex = chapters.findIndex((item) => item.id === target.chapter.id);
+      setChapterPages((currentPages) => ({ ...currentPages, [target.module.id]: chapterIndex }));
+    }
     setCurrentIndex(index);
     setShowLessonContent(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -166,6 +173,14 @@ export default function CourseContentViewer({
     );
     const lastLessonIndex = moduleLessonIndices[moduleLessonIndices.length - 1];
     if (lastLessonIndex === undefined) return;
+    const target = lessonNavigation[lastLessonIndex];
+    if (target) {
+      const chapters = [...(target.module.chapitres || [])].sort((a, b) => a.position - b.position);
+      setChapterPages((currentPages) => ({
+        ...currentPages,
+        [target.module.id]: chapters.findIndex((item) => item.id === target.chapter.id),
+      }));
+    }
     setCurrentIndex(lastLessonIndex);
     setShowLessonContent(false);
     setPendingQuizId(quizId);
@@ -190,7 +205,13 @@ export default function CourseContentViewer({
     const quiz = moduleQuizGroup?.quizzes[0];
     if (!quiz) return;
 
-    setCurrentIndex(lessonNavigation.indexOf(lastLesson));
+    const lastLessonIndex = lessonNavigation.indexOf(lastLesson);
+    const chapters = [...(lastLesson.module.chapitres || [])].sort((a, b) => a.position - b.position);
+    setChapterPages((currentPages) => ({
+      ...currentPages,
+      [lastLesson.module.id]: chapters.findIndex((item) => item.id === lastLesson.chapter.id),
+    }));
+    setCurrentIndex(lastLessonIndex);
     setShowLessonContent(false);
     setPendingQuizId(quiz.id);
   }
@@ -210,7 +231,13 @@ export default function CourseContentViewer({
             const allModuleLessonsCompleted = courseModuleLessons.length > 0
               && completedModuleLessonCount === courseModuleLessons.length;
             const active = current.module.id === courseModule.id;
-            const chapterCount = courseModule.chapitres?.length ?? 0;
+            const chapters = [...(courseModule.chapitres || [])].sort((a, b) => a.position - b.position);
+            const chapterCount = chapters.length;
+            const activeChapterIndex = active
+              ? chapters.findIndex((item) => item.id === current.chapter.id)
+              : 0;
+            const visibleChapterIndex = Math.max(0, chapterPages[courseModule.id] ?? activeChapterIndex);
+            const visibleChapter = chapters[visibleChapterIndex];
             const moduleQuizzes = quizGroups.find((group) => group.moduleId === courseModule.id)
               ?.quizzes
               ?? quizGroups.find((group) => group.modulePosition === courseModule.position)?.quizzes
@@ -229,28 +256,54 @@ export default function CourseContentViewer({
                   <span className="mt-1 block text-sm font-semibold text-olive-900">{courseModule.titre}</span>
                   <span className="mt-1 block text-xs text-ink/55">{chapterCount} chapitre{chapterCount > 1 ? "s" : ""}</span>
                 </button>
-                <div className="ml-3 mt-1 space-y-1 border-l border-olive-200 pl-2">
-                  {[...(courseModule.chapitres || [])].sort((a, b) => a.position - b.position).map((chapter) => {
-                    const chapterIndex = lessonNavigation.findIndex((item) => item.chapter.id === chapter.id);
-                    const chapterActive = current.chapter.id === chapter.id;
-                    const chapterLessonCount = chapter.lecons?.length ?? 0;
-
-                    return (
-                      <button
-                        key={chapter.id}
-                        type="button"
-                        disabled={chapterIndex < 0}
-                        onClick={() => chapterIndex >= 0 && goToLesson(chapterIndex)}
-                        aria-current={chapterActive ? "step" : undefined}
-                        className={`w-full border-l-2 px-2 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${chapterActive ? "border-gold-500 bg-white text-olive-900" : "border-transparent text-ink/65 hover:border-olive-300 hover:bg-white/70"}`}
-                      >
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-gold-700">Chapitre {chapter.position}</span>
-                        <span className="mt-0.5 block text-xs leading-5">{chapter.titre}</span>
-                        <span className="mt-0.5 block text-[10px] text-ink/45">{chapterLessonCount} leçon{chapterLessonCount > 1 ? "s" : ""}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {chapterCount > 0 && (
+                  <div className="ml-3 mt-1 border-l border-olive-200 pl-2">
+                    {chapterCount > 1 && <div className="mb-1 flex items-center justify-between">
+                      <span className="text-[10px] text-ink/45">Chapitre {visibleChapterIndex + 1} / {chapterCount}</span>
+                      <div className="flex gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Chapitre précédent du module ${courseModule.position}`}
+                      title="Chapitre précédent"
+                      disabled={visibleChapterIndex === 0}
+                      onClick={() => setChapterPages((currentPages) => ({ ...currentPages, [courseModule.id]: Math.max(0, visibleChapterIndex - 1) }))}
+                      className="flex h-7 w-7 items-center justify-center border border-olive-200 bg-white text-sm text-olive-700 hover:border-gold-500 hover:text-gold-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Chapitre suivant du module ${courseModule.position}`}
+                      title="Chapitre suivant"
+                      disabled={visibleChapterIndex >= chapterCount - 1}
+                      onClick={() => setChapterPages((currentPages) => ({ ...currentPages, [courseModule.id]: Math.min(chapterCount - 1, visibleChapterIndex + 1) }))}
+                      className="flex h-7 w-7 items-center justify-center border border-olive-200 bg-white text-sm text-olive-700 hover:border-gold-500 hover:text-gold-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                      </div>
+                    </div>}
+                    {visibleChapter && (() => {
+                      const chapterIndex = lessonNavigation.findIndex((item) => item.chapter.id === visibleChapter.id);
+                      const chapterActive = current.chapter.id === visibleChapter.id;
+                      const chapterLessonCount = visibleChapter.lecons?.length ?? 0;
+                      return (
+                        <button
+                          key={visibleChapter.id}
+                          type="button"
+                          disabled={chapterIndex < 0}
+                          onClick={() => chapterIndex >= 0 && goToLesson(chapterIndex)}
+                          aria-current={chapterActive ? "step" : undefined}
+                          className={`w-full border-l-2 px-2 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${chapterActive ? "border-gold-500 bg-white text-olive-900" : "border-transparent text-ink/65 hover:border-olive-300 hover:bg-white/70"}`}
+                        >
+                          <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-gold-700">Chapitre {visibleChapter.position}</span>
+                          <span className="mt-0.5 block text-xs leading-5">{visibleChapter.titre}</span>
+                          <span className="mt-0.5 block text-[10px] text-ink/45">{chapterLessonCount} leçon{chapterLessonCount > 1 ? "s" : ""}</span>
+                        </button>
+                      );
+                    })()}
+                  </div>
+                )}
                 {moduleQuizzes.map((quiz) => (
                   <button
                     key={quiz.id}

@@ -22,7 +22,9 @@ export async function POST(request: Request, { params }: RouteContext) {
   const quizPayload = quiz as Record<string, unknown>;
   const imageUrl = typeof quizPayload.exercice_image_url === "string" ? quizPayload.exercice_image_url.trim() : "";
   const fields = Array.isArray(quizPayload.exercice_champs) ? quizPayload.exercice_champs : [];
-  const exerciseType = quizPayload.exercice_type === "affirmations" ? "affirmations" : "schema";
+  const exerciseType = quizPayload.exercice_type === "association" || quizPayload.exercice_type === "ordre" || quizPayload.exercice_type === "affirmations"
+    ? quizPayload.exercice_type
+    : "schema";
   const instruction = typeof quizPayload.exercice_consigne === "string" ? quizPayload.exercice_consigne.trim() : "";
   const statements = Array.isArray(quizPayload.exercice_items) ? quizPayload.exercice_items : [];
   const invalidFields = fields.some((field) => {
@@ -37,14 +39,30 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!statement || typeof statement !== "object") return true;
     const item = statement as Record<string, unknown>;
     return typeof item.id !== "string" || !item.id.trim()
-      || typeof item.texte !== "string" || !item.texte.trim()
-      || !["correct", "a_corriger"].includes(String(item.reponse));
+      || typeof item.texte !== "string" || !item.texte.trim();
   });
+  const invalidOrder = statements.some((statement) => {
+    if (!statement || typeof statement !== "object") return true;
+    const answer = (statement as Record<string, unknown>).reponse;
+    return typeof answer !== "number" || !Number.isInteger(answer) || answer < 1 || answer > statements.length;
+  }) || new Set(statements.map((statement) => (statement as Record<string, unknown>)?.reponse)).size !== statements.length;
+  const associationTypes = ["aqueuse", "adipeuse", "fibreuse", "mixte"];
+  const invalidAssociation = statements.length !== associationTypes.length || statements.some((statement) => {
+    if (!statement || typeof statement !== "object") return true;
+    return !associationTypes.includes(String((statement as Record<string, unknown>).reponse));
+  }) || new Set(statements.map((statement) => (statement as Record<string, unknown>)?.reponse)).size !== associationTypes.length;
   if (exerciseType === "schema" && (invalidFields || (fields.length > 0 && !imageUrl))) {
     return NextResponse.json({ error: "Les champs du schéma sont invalides." }, { status: 400 });
   }
-  if (exerciseType === "affirmations" && (!instruction || statements.length === 0 || invalidStatements)) {
+  if (exerciseType === "affirmations" && (!instruction || statements.length === 0 || invalidStatements
+    || statements.some((statement) => !["correct", "a_corriger"].includes(String((statement as Record<string, unknown>).reponse))))) {
     return NextResponse.json({ error: "La consigne et les affirmations avec leur réponse attendue sont obligatoires." }, { status: 400 });
+  }
+  if (exerciseType === "ordre" && (!instruction || statements.length < 2 || invalidStatements || invalidOrder)) {
+    return NextResponse.json({ error: "La consigne et les étapes numérotées dans un ordre unique sont obligatoires." }, { status: 400 });
+  }
+  if (exerciseType === "association" && (!instruction || invalidStatements || invalidAssociation)) {
+    return NextResponse.json({ error: "L’exercice doit contenir les quatre profils associés chacun à un type de cellulite différent." }, { status: 400 });
   }
 
   const { error } = await supabase.rpc("admin_save_module_quiz", {
