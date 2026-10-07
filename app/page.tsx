@@ -80,16 +80,20 @@ export default async function HomePage() {
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-6">
-                  <div className="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">
-                    <span>{f.duree}</span><span>{f.prix} DT</span>
+                  <div className="flex items-end justify-between gap-3 border-b border-olive-100 pb-3">
+                    <span className="pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-700">{f.duree}</span>
+                    <div className="border-l-2 border-gold-500 pl-3 text-right">
+                      <span className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-ink/45">Tarif</span>
+                      <span className="mt-1 inline-flex items-baseline gap-1 font-serif font-bold leading-none text-olive-900">
+                        <span className="text-3xl tabular-nums">{f.prix}</span>
+                        <span className="font-sans text-xs font-semibold uppercase text-gold-700">DT</span>
+                      </span>
+                    </div>
                   </div>
                   <h3 className="mt-3 text-2xl leading-tight text-olive-800">{f.titre}</h3>
                   <p className="mt-3 flex-1 text-sm leading-6 text-ink/65">{f.description}</p>
                   <p className="mt-5 border-t border-olive-100 pt-4 text-xs leading-5 text-ink/55">Public : {f.public}</p>
-                  <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                    <a href={`/formations/${encodeURIComponent(f.slug)}`} className="inline-flex items-center justify-center border border-olive-700 px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700 transition-colors hover:bg-olive-100">
-                      Voir le parcours
-                    </a>
+                  <div className="mt-5">
                     <a href={`/formations/${encodeURIComponent(f.slug)}/inscription`} className="inline-flex items-center justify-center bg-olive-700 px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-gold-600">
                       S&apos;inscrire <span className="ml-2 text-base">→</span>
                     </a>

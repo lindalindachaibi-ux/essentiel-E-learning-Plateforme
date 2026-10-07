@@ -317,7 +317,7 @@ export default function CourseContentViewer({
                       <span className="block text-xs font-semibold text-olive-800">Quiz · {quiz.titre}</span>
                       <span className="mt-1 block text-[10px] text-ink/55">
                         {allModuleLessonsCompleted
-                          ? `${completedModuleLessonCount}/${courseModuleLessons.length} leçons · Réussite à ${quiz.score_passage} %`
+                          ? `${completedModuleLessonCount}/${courseModuleLessons.length} leçons · Réussite à ${courseModule.position === 11 ? 70 : quiz.score_passage} %`
                           : `${completedModuleLessonCount}/${courseModuleLessons.length} leçons terminées · terminez le module pour débloquer`}
                       </span>
                     </span>
@@ -427,7 +427,7 @@ export default function CourseContentViewer({
             <Quiz
               quizId={quiz.id}
               titre={quiz.titre}
-              scorePassage={quiz.score_passage}
+              scorePassage={module.position === 11 ? 70 : quiz.score_passage}
               exerciseImageUrl={quiz.exercice_image_url}
               exerciseFields={quiz.exercice_champs}
               exerciseType={quiz.exercice_type}

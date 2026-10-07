@@ -148,7 +148,7 @@ export default function FormationInscriptionPage() {
       return;
     }
 
-    router.push("/eleve");
+    router.push(`/eleve/formations/${encodeURIComponent(slug)}/paiement`);
     router.refresh();
   }
 

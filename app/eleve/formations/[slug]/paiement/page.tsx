@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../lib/supabase/server";
+import PaymentForm from "./PaymentForm";
 
 export default async function PaiementFormationPage({
   params,
@@ -36,6 +37,12 @@ export default async function PaiementFormationPage({
     redirect(`/eleve/formations/${formation.slug}`);
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("prenom, nom, email, telephone")
+    .eq("id", user.id)
+    .maybeSingle();
+
   return (
     <main className="min-h-screen bg-beige-100 px-5 py-10 lg:px-8">
       <div className="mx-auto max-w-3xl">
@@ -64,19 +71,14 @@ export default async function PaiementFormationPage({
               <span className="text-2xl font-semibold text-olive-700">{formation.prix} DT</span>
             </div>
 
-            <div className="mt-8 border border-gold-200 bg-gold-50 px-5 py-4">
-              <p className="text-sm leading-6 text-ink/70">
-                Votre inscription est enregistrée. Le paiement sécurisé sera disponible ici avec le prestataire de paiement configuré.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled
-              className="mt-7 w-full bg-olive-700 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white opacity-50"
-            >
-              Paiement en ligne bientôt disponible
-            </button>
+            <PaymentForm
+              formationTitre={formation.titre}
+              montant={formation.prix}
+              prenom={profile?.prenom ?? ""}
+              nom={profile?.nom ?? ""}
+              email={profile?.email ?? user.email ?? ""}
+              telephone={profile?.telephone ?? ""}
+            />
           </div>
         </section>
       </div>
