@@ -1,4 +1,61 @@
 import { createClient } from "../lib/supabase/server";
+import HomeImageCarousel, { type CarouselImage } from "../components/HomeImageCarousel";
+
+const centreImages: CarouselImage[] = [
+  {
+    src: "/Images/Salle%20de%20soins%20moderne%20et%20lumineuse.png",
+    alt: "Espace de soins du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/Salle%20de%20th%C3%A9rapie%20moderne%20et%20%C3%A9pur%C3%A9e.png",
+    alt: "Cabinet de soins et de consultation du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/salle%20de%20formation.png",
+    alt: "Salle de formation du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/coin.png",
+    alt: "Coin détente du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/Réception-moderne.png",
+    alt: "Accueil du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/salle%20d%27attente.png",
+    alt: "Salle d'attente du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/salle%20de%20r%C3%A9union.png",
+    alt: "Salle de réunion du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+  {
+    src: "/Images/salle%20de%20r%C3%A9union%201.png",
+    alt: "Espace de réunion et de formation du centre Essenti'Elle",
+    credit: "Centre Essenti'Elle",
+  },
+];
+
+const djerbaImages: CarouselImage[] = [
+  {
+    src: "https://images.unsplash.com/photo-1627298628183-ab85392ea27b?auto=format&fit=crop&w=1200&q=80",
+    alt: "Plage ensoleillée de Djerba, entre sable et mer Méditerranée",
+    creditUrl: "https://unsplash.com/photos/people-on-beach-during-daytime-nEkkyuW8zas",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1635283860905-b0a0012ddf3c?auto=format&fit=crop&w=1200&q=80",
+    alt: "Architecture traditionnelle d'un édifice de l'île de Djerba",
+    creditUrl: "https://unsplash.com/photos/a-large-white-building-sitting-in-the-middle-of-a-desert-EeKhGQ0_mRs",
+  },
+];
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -28,18 +85,36 @@ export default async function HomePage() {
         </a>
       </nav>
 
-      <section className="relative overflow-hidden border-y border-olive-200/70 bg-[#eef0e7] px-5 py-20 lg:px-8 lg:py-28">
-        <div className="mx-auto max-w-6xl">
-          <p className="mb-4 font-script text-5xl leading-none text-gold-600">Le savoir-faire au cœur du bien-être</p>
-          <h1 className="max-w-3xl text-5xl leading-[0.95] text-olive-800 md:text-7xl">
-            Des formations pour révéler votre pratique.
-          </h1>
-          <p className="mt-7 max-w-xl text-sm leading-7 text-ink/70 md:text-base">
-            Développez vos compétences à votre rythme grâce à des parcours accessibles, concrets et pensés pour les métiers de l&apos;accompagnement.
-          </p>
-          <a href="#formations" className="mt-8 inline-flex items-center bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-olive-800">
-            Découvrir les formations <span className="ml-4 text-lg leading-none">↓</span>
-          </a>
+      <section className="relative overflow-hidden border-y border-olive-200/70 bg-[#eef0e7] px-5 py-14 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-[1.05fr_0.95fr]">
+          <div className="animate-fade-up">
+            <p className="mb-4 font-script text-5xl leading-none text-gold-600">Le savoir-faire au cœur du bien-être</p>
+            <h1 className="max-w-2xl text-5xl leading-[0.95] text-olive-800 md:text-7xl">
+              Des formations pour révéler votre pratique.
+            </h1>
+            <p className="mt-7 max-w-xl text-sm leading-7 text-ink/70 md:text-base">
+              Développez vos compétences à votre rythme grâce à des parcours accessibles, concrets et pensés pour les métiers de l&apos;accompagnement.
+            </p>
+            <a href="#formations" className="mt-8 inline-flex items-center bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-olive-800">
+              Découvrir les formations <span className="ml-4 text-lg leading-none">↓</span>
+            </a>
+          </div>
+          <div className="animate-fade-up [animation-delay:160ms]">
+            <HomeImageCarousel images={centreImages} label="Notre univers de pratique" />
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-olive-200 bg-[#fffdf8] px-5 py-8 lg:px-8">
+        <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2">
+          <div className="border-l-2 border-gold-600 pl-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">Un vrai débouché professionnel</p>
+            <p className="mt-2 font-serif text-2xl leading-tight text-olive-800">Possibilité d&apos;embauche à l&apos;issue de la formation</p>
+          </div>
+          <div className="border-l-2 border-gold-600 pl-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">Valorisez votre parcours</p>
+            <p className="mt-2 font-serif text-2xl leading-tight text-olive-800">Certificat international délivré par Essenti&apos;Elle</p>
+          </div>
         </div>
       </section>
 
@@ -186,20 +261,23 @@ export default async function HomePage() {
             </article>
           </div>
 
-          <div className="mt-16 grid gap-8 border-t border-olive-200 pt-8 md:grid-cols-[1.4fr_1fr_1fr] md:items-end">
+          <div className="mt-16 grid items-center gap-10 border-t border-olive-200 pt-10 md:grid-cols-[1fr_1fr]">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">L&apos;expérience Premium</p>
               <h3 className="text-3xl text-olive-800 md:text-4xl">Une immersion complète à Djerba</h3>
               <p className="mt-3 max-w-xl text-sm leading-6 text-ink/65">Cinq jours pour mettre en pratique ce que vous avez appris en ligne, aux côtés de professionnels du bien-être, dans notre centre avec hébergement inclus. Une activité demi-journée sur l&apos;île vous est offerte pour prolonger l&apos;expérience.</p>
+              <div className="mt-8 flex gap-8">
+                <div className="border-l border-olive-200 pl-5">
+                  <p className="text-4xl text-olive-800">4×</p>
+                  <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">sessions ouvertes par an</p>
+                </div>
+                <div className="border-l border-olive-200 pl-5">
+                  <p className="text-4xl text-olive-800">5</p>
+                  <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">jours de stage intensif</p>
+                </div>
+              </div>
             </div>
-            <div className="border-l border-olive-200 pl-5">
-              <p className="text-4xl text-olive-800">4×</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">sessions ouvertes par an</p>
-            </div>
-            <div className="border-l border-olive-200 pl-5">
-              <p className="text-4xl text-olive-800">5</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">jours de stage intensif au centre</p>
-            </div>
+            <HomeImageCarousel images={djerbaImages} label="Djerba, côté immersion" />
           </div>
 
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs font-semibold uppercase tracking-[0.14em] text-olive-700">
