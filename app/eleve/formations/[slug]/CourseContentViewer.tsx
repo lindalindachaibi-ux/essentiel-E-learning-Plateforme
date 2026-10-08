@@ -134,7 +134,7 @@ export default function CourseContentViewer({
 
   if (!current) {
     return (
-      <p className="mt-6 border border-olive-200 bg-white/80 px-6 py-8 text-sm leading-6 text-ink/60">
+      <p className="mt-6 border border-olive-200 bg-white/80 px-6 py-8 text-sm leading-6 text-black">
         Le contenu de cette formation sera bientôt disponible.
       </p>
     );
@@ -403,14 +403,14 @@ export default function CourseContentViewer({
               <div className="grid gap-6 md:grid-cols-2 md:items-start">
                 <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
                   <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-                  <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+                  <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
                 </div>
                 <img src={lesson.image_url} alt={lesson.titre} className="max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
               </div>
             ) : (
               <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
                 <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-                <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+                <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
               </div>
             )}
           </div>

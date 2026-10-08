@@ -364,7 +364,7 @@ export default async function EleveFormationPage({
                                   {lesson.contenu && (
                                     <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
                                       <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-                                      <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-ink/75" />
+                                      <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
                                     </div>
                                   )}
                                   {lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="max-h-72 w-full object-contain" />}
