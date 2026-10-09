@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Quiz from "./Quiz";
 import LessonProgressButton from "./LessonProgressButton";
 import LessonContent from "../../../../components/LessonContent";
+import DownloadImageButton from "./DownloadImageButton";
 
 type QuizOption = {
   id: string;
@@ -405,7 +406,10 @@ export default function CourseContentViewer({
                   <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
                   <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
                 </div>
-                <img src={lesson.image_url} alt={lesson.titre} className="max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
+                <div className="space-y-3">
+                  <img src={lesson.image_url} alt={lesson.titre} className="max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
+                  <DownloadImageButton src={lesson.image_url} />
+                </div>
               </div>
             ) : (
               <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
@@ -415,7 +419,12 @@ export default function CourseContentViewer({
             )}
           </div>
         )}
-        {!lesson.contenu && lesson.image_url && <img src={lesson.image_url} alt={lesson.titre} className="mt-6 max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />}
+        {!lesson.contenu && lesson.image_url && (
+          <div className="mt-6 space-y-3">
+            <img src={lesson.image_url} alt={lesson.titre} className="max-h-80 w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
+            <DownloadImageButton src={lesson.image_url} />
+          </div>
+        )}
 
         {isLastLessonOfModule && !allCurrentModuleLessonsCompleted && chapterQuizzes.length > 0 && (
           <p className="mt-7 border-l-2 border-gold-500 bg-[#f7f6ef] px-4 py-3 text-sm text-ink/70">

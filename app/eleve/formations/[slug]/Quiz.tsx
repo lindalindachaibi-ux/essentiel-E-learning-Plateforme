@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import DownloadImageButton from "./DownloadImageButton";
 
 type Option = {
   id: string;
@@ -298,6 +299,7 @@ export default function Quiz({
               );
             })}
           </div>}
+          {exerciseType === "schema" && exerciseImageUrl && <div className="mt-3"><DownloadImageButton src={exerciseImageUrl} /></div>}
           {exerciseType === "ordre" && (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Étapes à remettre dans l’ordre">
               {exerciseStatements.map((item) => {
