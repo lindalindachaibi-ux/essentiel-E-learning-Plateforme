@@ -163,7 +163,7 @@ export default function Quiz({
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-600">Évaluation</p>
           <h4 className="mt-1 text-2xl text-olive-800">{titre}</h4>
         </div>
-        <span className="text-xs font-bold text-red-700">Réussite à partir de {scorePassage} %</span>
+        <span className="text-xs font-bold text-red-700">Réussite à partir de {scorePassage} % pour passer</span>
       </div>
 
       <div className={`mt-5 ${hasExercise ? "grid gap-8 md:grid-cols-2 md:items-start" : ""}`}>
