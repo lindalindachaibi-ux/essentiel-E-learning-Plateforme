@@ -30,7 +30,8 @@ export type DiagramField = {
 export type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
+  reponse: string | string[] | number;
+  options?: { id: string; texte: string }[];
 };
 
 type QuizDraft = {
@@ -40,7 +41,7 @@ type QuizDraft = {
   questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations" | "ordre" | "association";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -128,13 +129,59 @@ export default function QuizEditor({
     }));
   }
 
+  function updateExerciseChoice(index: number, choiceIndex: number, texte: string) {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: current.exercice_items.map((item, itemIndex) => itemIndex === index
+        ? { ...item, options: (item.options ?? []).map((option, optionIndex) => optionIndex === choiceIndex ? { ...option, texte } : option) }
+        : item),
+    }));
+  }
+
+  function addExerciseChoice(index: number) {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: current.exercice_items.map((item, itemIndex) => itemIndex === index
+        ? { ...item, options: [...(item.options ?? []), { id: crypto.randomUUID(), texte: "" }] }
+        : item),
+    }));
+  }
+
+  function removeExerciseChoice(index: number, choiceId: string) {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: current.exercice_items.map((item, itemIndex) => itemIndex === index
+        ? {
+            ...item,
+            options: (item.options ?? []).filter((option) => option.id !== choiceId),
+            reponse: Array.isArray(item.reponse) ? item.reponse.filter((id) => id !== choiceId) : [],
+          }
+        : item),
+    }));
+  }
+
+  function toggleCorrectExerciseChoice(index: number, choiceId: string) {
+    setDraft((current) => ({
+      ...current,
+      exercice_items: current.exercice_items.map((item, itemIndex) => {
+        if (itemIndex !== index) return item;
+        const correctIds = Array.isArray(item.reponse) ? item.reponse : [];
+        return { ...item, reponse: correctIds.includes(choiceId) ? correctIds.filter((id) => id !== choiceId) : [...correctIds, choiceId] };
+      }),
+    }));
+  }
+
   function addExerciseStatement() {
     setDraft((current) => ({
       ...current,
       exercice_items: [...current.exercice_items, {
         id: crypto.randomUUID(),
         texte: "",
-        reponse: current.exercice_type === "ordre"
+        reponse: current.exercice_type === "choix_multiple"
+          ? []
+          : current.exercice_type === "redaction"
+          ? ""
+          : current.exercice_type === "ordre"
           ? current.exercice_items.length + 1
           : current.exercice_type === "association"
             ? CELLULITE_TYPES[current.exercice_items.length % CELLULITE_TYPES.length]
@@ -154,6 +201,33 @@ export default function QuizEditor({
         { id: crypto.randomUUID(), texte: "Gestes dirigés vers les ganglions", reponse: "correct" },
         { id: crypto.randomUUID(), texte: "Pression forte ou douloureuse", reponse: "a_corriger" },
         { id: crypto.randomUUID(), texte: "Ouverture ganglionnaire avant la zone", reponse: "correct" },
+      ],
+    }));
+  }
+
+  function loadNutritionMultipleChoiceExample() {
+    const makeItem = (texte: string, choiceTexts: string[], correctIndexes: number[]): ExerciseStatement => {
+      const options = choiceTexts.map((choiceText) => ({ id: crypto.randomUUID(), texte: choiceText }));
+      return {
+        id: crypto.randomUUID(),
+        texte,
+        options,
+        reponse: correctIndexes.map((index) => options[index].id),
+      };
+    };
+
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "choix_multiple",
+      exercice_image_url: null,
+      exercice_champs: [],
+      exercice_consigne: "MODULE 1 — BASES DE LA NUTRITION\nExercice 1 — Construire une assiette équilibrée\n\nSituation / consigne\nUne cliente prend habituellement au déjeuner : pain blanc, frites, soda et pâtisserie. À partir du contenu du module, transformez ce repas en un repas plus équilibré.\n\nTravail demandé — Cochez toutes les réponses qui conviennent.",
+      exercice_items: [
+        makeItem("Identifiez dans le repas initial les principales sources de glucides et de lipides.", ["Le pain blanc apporte principalement des glucides.", "Les frites apportent des glucides et des lipides.", "Le soda apporte des sucres.", "La pâtisserie peut apporter des glucides et des lipides.", "Le soda est une source importante de protéines."], [0, 1, 2, 3]),
+        makeItem("Proposez une source de protéines de qualité.", ["Œufs", "Poisson", "Lentilles ou pois chiches", "Bonbons"], [0, 1, 2]),
+        makeItem("Ajoutez des aliments apportant fibres, vitamines et minéraux.", ["Légumes", "Fruits", "Céréales complètes", "Soda"], [0, 1, 2]),
+        makeItem("Remplacez la boisson par une option adaptée à l’hydratation.", ["Eau", "Eau infusée non sucrée", "Soda", "Boisson énergisante sucrée"], [0, 1]),
+        makeItem("Composez une assiette finale équilibrée.", ["Ajouter une portion de légumes.", "Choisir une source de protéines de qualité.", "Remplacer le pain blanc par une céréale complète.", "Choisir de l’eau pour la boisson.", "Garder les frites et le soda comme base du repas.", "Prendre un fruit en dessert."], [0, 1, 2, 3, 5]),
       ],
     }));
   }
@@ -294,6 +368,23 @@ export default function QuizEditor({
         { id: crypto.randomUUID(), texte: "B · Amas graisseux souples", reponse: "adipeuse" },
         { id: crypto.randomUUID(), texte: "C · Tissus durs / parfois douloureux", reponse: "fibreuse" },
         { id: crypto.randomUUID(), texte: "D · Eau + graisse + fibrose", reponse: "mixte" },
+      ],
+    }));
+  }
+
+  function loadNutritionWritingExample() {
+    setDraft((current) => ({
+      ...current,
+      exercice_type: "redaction",
+      exercice_image_url: null,
+      exercice_champs: [],
+      exercice_consigne: "MODULE 1 — BASES DE LA NUTRITION\nExercice 1 — Construire une assiette équilibrée\n\nSituation / consigne\nUne cliente prend habituellement au déjeuner : pain blanc, frites, soda et pâtisserie. À partir du contenu du module, transformez ce repas en un repas plus équilibré.\n\nTravail demandé",
+      exercice_items: [
+        { id: crypto.randomUUID(), texte: "Identifiez dans le repas initial les principales sources de glucides et de lipides.", reponse: "" },
+        { id: crypto.randomUUID(), texte: "Proposez une source de protéines de qualité.", reponse: "" },
+        { id: crypto.randomUUID(), texte: "Ajoutez des aliments apportant fibres, vitamines et minéraux.", reponse: "" },
+        { id: crypto.randomUUID(), texte: "Remplacez la boisson par une option adaptée à l’hydratation.", reponse: "" },
+        { id: crypto.randomUUID(), texte: "Composez votre assiette finale et justifiez chaque modification.", reponse: "" },
       ],
     }));
   }
@@ -537,6 +628,8 @@ export default function QuizEditor({
                   <option value="affirmations">Correct / À corriger</option>
                   <option value="ordre">Remettre dans l’ordre</option>
                   <option value="association">Associer des profils</option>
+                  <option value="redaction">Réponses rédigées</option>
+                  <option value="choix_multiple">Choix multiples</option>
                 </select>
               </label>
             </div>
@@ -598,7 +691,9 @@ export default function QuizEditor({
                   <textarea rows={2} value={draft.exercice_consigne} onChange={(event) => setDraft((current) => ({ ...current, exercice_consigne: event.target.value }))} className={inputClass} />
                 </label>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" onClick={addExerciseStatement} className="border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter {draft.exercice_type === "ordre" ? "une étape" : draft.exercice_type === "association" ? "un profil" : "une affirmation"}</button>
+                  {draft.exercice_type === "redaction" && <button type="button" onClick={loadNutritionWritingExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exercice « assiette équilibrée »</button>}
+                  {draft.exercice_type === "choix_multiple" && <button type="button" onClick={loadNutritionMultipleChoiceExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exercice « assiette équilibrée »</button>}
+                  <button type="button" onClick={addExerciseStatement} className="border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter {draft.exercice_type === "ordre" ? "une étape" : draft.exercice_type === "association" ? "un profil" : draft.exercice_type === "redaction" || draft.exercice_type === "choix_multiple" ? "une question" : "une affirmation"}</button>
                   {draft.exercice_type === "affirmations" && (moduleTitre.toLowerCase().includes("post-op")
                     ? <button type="button" onClick={loadPostoperativeExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger le cas post-opératoire</button>
                     : <button type="button" onClick={loadLymphaticExample} className="border border-gold-500 px-3 py-2 text-xs font-semibold text-olive-800 hover:bg-gold-50">Charger l’exemple du drainage lymphatique</button>)}
@@ -607,11 +702,13 @@ export default function QuizEditor({
                 </div>
                 <div className="mt-4 space-y-3">
                   {draft.exercice_items.map((item, index) => (
-                    <div key={item.id} className="grid gap-3 border border-olive-100 bg-[#fffdf8] p-3 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
-                      <label className={labelClass}>{draft.exercice_type === "ordre" ? `Étape ${index + 1}` : draft.exercice_type === "association" ? `Profil ${index + 1}` : `Affirmation ${index + 1}`}
-                        <input value={item.texte} onChange={(event) => updateExerciseStatement(index, { texte: event.target.value })} className={inputClass} />
+                    <div key={item.id} className={`grid gap-3 border border-olive-100 bg-[#fffdf8] p-3 ${draft.exercice_type === "choix_multiple" ? "md:grid-cols-[minmax(0,1fr)_auto]" : "md:grid-cols-[minmax(0,1fr)_180px_auto]"} md:items-end`}>
+                      <label className={labelClass}>{draft.exercice_type === "ordre" ? `Étape ${index + 1}` : draft.exercice_type === "association" ? `Profil ${index + 1}` : draft.exercice_type === "redaction" || draft.exercice_type === "choix_multiple" ? `Question ${index + 1}` : `Affirmation ${index + 1}`}
+                        {draft.exercice_type === "redaction"
+                          ? <textarea rows={2} value={item.texte} onChange={(event) => updateExerciseStatement(index, { texte: event.target.value })} className={inputClass} />
+                          : <input value={item.texte} onChange={(event) => updateExerciseStatement(index, { texte: event.target.value })} className={inputClass} />}
                       </label>
-                      {draft.exercice_type === "ordre" ? <label className={labelClass}>Numéro attendu
+                      {draft.exercice_type === "redaction" || draft.exercice_type === "choix_multiple" ? null : draft.exercice_type === "ordre" ? <label className={labelClass}>Numéro attendu
                         <input type="number" min="1" max={draft.exercice_items.length} step="1" value={typeof item.reponse === "number" ? item.reponse : ""} onChange={(event) => updateExerciseStatement(index, { reponse: Number(event.target.value) })} className={inputClass} />
                       </label> : draft.exercice_type === "association" ? <label className={labelClass}>Type attendu
                         <select value={typeof item.reponse === "string" ? item.reponse : ""} onChange={(event) => updateExerciseStatement(index, { reponse: event.target.value as ExerciseStatement["reponse"] })} className={inputClass}>
@@ -628,6 +725,32 @@ export default function QuizEditor({
                         </select>
                       </label>}
                       <button type="button" onClick={() => setDraft((current) => ({ ...current, exercice_items: current.exercice_items.filter((_, itemIndex) => itemIndex !== index) }))} aria-label={`Supprimer l’affirmation ${index + 1}`} className="px-2 py-2 text-xs font-semibold text-red-700">Supprimer</button>
+                      {draft.exercice_type === "choix_multiple" && (
+                        <div className="md:col-span-2">
+                          <p className={`${labelClass} mb-2`}>Propositions, cochez les réponses correctes</p>
+                          <div className="space-y-2">
+                            {(item.options ?? []).map((option, choiceIndex) => (
+                              <div key={option.id} className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Marquer comme bonne réponse : ${option.texte || `proposition ${choiceIndex + 1}`}`}
+                                  checked={Array.isArray(item.reponse) && item.reponse.includes(option.id)}
+                                  onChange={() => toggleCorrectExerciseChoice(index, option.id)}
+                                  className="accent-[#536044]"
+                                />
+                                <input
+                                  value={option.texte}
+                                  onChange={(event) => updateExerciseChoice(index, choiceIndex, event.target.value)}
+                                  aria-label={`Texte de la proposition ${choiceIndex + 1}`}
+                                  className={inputClass}
+                                />
+                                <button type="button" onClick={() => removeExerciseChoice(index, option.id)} aria-label={`Supprimer la proposition ${choiceIndex + 1}`} className="px-2 py-2 text-xs font-semibold text-red-700">Supprimer</button>
+                              </div>
+                            ))}
+                          </div>
+                          <button type="button" onClick={() => addExerciseChoice(index)} className="mt-2 border border-olive-700 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50">+ Ajouter une proposition</button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

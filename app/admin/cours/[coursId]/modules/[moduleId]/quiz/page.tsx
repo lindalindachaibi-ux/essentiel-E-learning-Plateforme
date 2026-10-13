@@ -8,7 +8,7 @@ type QuizDraft = {
   score_passage: number;
   exercice_image_url: string | null;
   exercice_champs: import("./QuizEditor").DiagramField[];
-  exercice_type: "schema" | "affirmations" | "ordre" | "association";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
   exercice_consigne: string;
   exercice_items: import("./QuizEditor").ExerciseStatement[];
   questions: {

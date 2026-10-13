@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   const quizPayload = quiz as Record<string, unknown>;
   const imageUrl = typeof quizPayload.exercice_image_url === "string" ? quizPayload.exercice_image_url.trim() : "";
   const fields = Array.isArray(quizPayload.exercice_champs) ? quizPayload.exercice_champs : [];
-  const exerciseType = quizPayload.exercice_type === "association" || quizPayload.exercice_type === "ordre" || quizPayload.exercice_type === "affirmations"
+  const exerciseType = quizPayload.exercice_type === "association" || quizPayload.exercice_type === "ordre" || quizPayload.exercice_type === "affirmations" || quizPayload.exercice_type === "redaction" || quizPayload.exercice_type === "choix_multiple"
     ? quizPayload.exercice_type
     : "schema";
   const instruction = typeof quizPayload.exercice_consigne === "string" ? quizPayload.exercice_consigne.trim() : "";
@@ -51,6 +51,23 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!statement || typeof statement !== "object") return true;
     return !associationTypes.includes(String((statement as Record<string, unknown>).reponse));
   }) || new Set(statements.map((statement) => (statement as Record<string, unknown>)?.reponse)).size !== associationTypes.length;
+  const invalidMultipleChoice = statements.some((statement) => {
+    if (!statement || typeof statement !== "object") return true;
+    const item = statement as Record<string, unknown>;
+    const options = Array.isArray(item.options) ? item.options : [];
+    const optionIds = options.map((option) => option && typeof option === "object" ? (option as Record<string, unknown>).id : null);
+    const correctIds = Array.isArray(item.reponse) ? item.reponse : [];
+    return options.length < 2
+      || options.some((option) => !option || typeof option !== "object"
+        || typeof (option as Record<string, unknown>).id !== "string"
+        || !(option as Record<string, unknown>).id
+        || typeof (option as Record<string, unknown>).texte !== "string"
+        || !(option as Record<string, unknown>).texte.toString().trim())
+      || new Set(optionIds).size !== optionIds.length
+      || correctIds.length === 0
+      || new Set(correctIds).size !== correctIds.length
+      || correctIds.some((id) => typeof id !== "string" || !optionIds.includes(id));
+  });
   if (exerciseType === "schema" && (invalidFields || (fields.length > 0 && !imageUrl))) {
     return NextResponse.json({ error: "Les champs du schéma sont invalides." }, { status: 400 });
   }
@@ -63,6 +80,12 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
   if (exerciseType === "association" && (!instruction || invalidStatements || invalidAssociation)) {
     return NextResponse.json({ error: "L’exercice doit contenir les quatre profils associés chacun à un type de cellulite différent." }, { status: 400 });
+  }
+  if (exerciseType === "redaction" && (!instruction || statements.length === 0 || invalidStatements)) {
+    return NextResponse.json({ error: "La consigne et au moins une question de rédaction sont obligatoires." }, { status: 400 });
+  }
+  if (exerciseType === "choix_multiple" && (!instruction || statements.length === 0 || invalidStatements || invalidMultipleChoice)) {
+    return NextResponse.json({ error: "Chaque question à choix multiples doit avoir au moins deux propositions et une réponse correcte." }, { status: 400 });
   }
 
   const { error } = await supabase.rpc("admin_save_module_quiz", {

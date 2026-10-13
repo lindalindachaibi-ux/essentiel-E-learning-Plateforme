@@ -31,7 +31,7 @@ type DiagramField = {
 type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
+  reponse: string | string[] | number;
 };
 
 type CourseQuiz = {
@@ -41,7 +41,7 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations" | "ordre" | "association";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -177,7 +177,7 @@ export default async function EleveFormationPage({
   const exerciseByQuizId = new Map<string, {
     exercice_image_url: string | null;
     exercice_champs: DiagramField[];
-    exercice_type: "schema" | "affirmations" | "ordre" | "association";
+    exercice_type: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
     exercice_consigne: string;
     exercice_items: ExerciseStatement[];
   }>();
@@ -410,6 +410,7 @@ export default async function EleveFormationPage({
                               exerciseType={quiz.exercice_type}
                               exerciseInstruction={quiz.exercice_consigne}
                               exerciseStatements={quiz.exercice_items}
+                              exerciseChoiceData={quiz.exercice_champs}
                               questions={[...quiz.quiz_questions]
                                 .sort((a, b) => a.position - b.position)
                                 .map((question) => ({

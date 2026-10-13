@@ -31,7 +31,7 @@ type DiagramField = {
 type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
+  reponse: string | string[] | number;
 };
 
 type CourseQuiz = {
@@ -41,7 +41,7 @@ type CourseQuiz = {
   quiz_questions: QuizQuestion[];
   exercice_image_url: string | null;
   exercice_champs: DiagramField[];
-  exercice_type: "schema" | "affirmations" | "ordre" | "association";
+  exercice_type: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
   exercice_consigne: string;
   exercice_items: ExerciseStatement[];
 };
@@ -169,6 +169,15 @@ export default function CourseContentViewer({
     });
   }
 
+  function goToQuiz(moduleId: string, quizId: string) {
+    const lastModuleLessonIndex = lessonNavigation.reduce((lastIndex, item, index) =>
+      item.module.id === moduleId ? index : lastIndex, -1
+    );
+    if (lastModuleLessonIndex < 0) return;
+    setCurrentIndex(lastModuleLessonIndex);
+    setPendingQuizId(quizId);
+  }
+
   function handleLessonCompletion(lessonId: string, completed: boolean) {
     setCompletionOverrides((currentOverrides) => ({ ...currentOverrides, [lessonId]: completed }));
     if (!completed) return;
@@ -209,6 +218,14 @@ export default function CourseContentViewer({
               ? lessonNavigation.findIndex((item) => item.chapter.id === firstChapter.id)
               : -1;
             const showOtherChapters = expandedChapterLists[courseModule.id] ?? false;
+            const courseModuleLessonIndices = lessonNavigation.flatMap((item, index) =>
+              item.module.id === courseModule.id ? [index] : []
+            );
+            const moduleLessonsCompleted = courseModuleLessonIndices.length > 0
+              && courseModuleLessonIndices.every((index) => completedIds.has(lessonNavigation[index].lesson.id));
+            const moduleQuizGroup = quizGroups.find((group) => group.moduleId === courseModule.id)
+              ?? quizGroups.find((group) => group.modulePosition === courseModule.position);
+            const moduleQuizzes = moduleQuizGroup?.quizzes ?? [];
 
             return (
               <div key={courseModule.id}>
@@ -267,6 +284,22 @@ export default function CourseContentViewer({
                     )}
                   </div>
                 )}
+                {moduleQuizzes.map((quiz, quizIndex) => (
+                  <button
+                    key={quiz.id}
+                    type="button"
+                    disabled={!moduleLessonsCompleted}
+                    onClick={() => goToQuiz(courseModule.id, quiz.id)}
+                    className={`ml-3 mt-1 flex w-[calc(100%-0.75rem)] items-start gap-2 border-l-2 px-3 py-2 text-left transition-colors ${moduleLessonsCompleted ? "border-gold-400 text-olive-800 hover:bg-white" : "border-olive-200 text-ink/45"}`}
+                  >
+                    <span aria-hidden="true" className="mt-0.5 text-xs">{moduleLessonsCompleted ? "✓" : "•"}</span>
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-gold-700">Quiz {quizIndex + 1}</span>
+                      <span className="mt-0.5 block text-xs font-semibold leading-5">{quiz.titre}</span>
+                      {!moduleLessonsCompleted && <span className="mt-0.5 block text-[10px] leading-4 text-ink/45">Terminez les leçons du module pour y accéder</span>}
+                    </span>
+                  </button>
+                ))}
               </div>
             );
           })}
@@ -381,6 +414,7 @@ export default function CourseContentViewer({
               exerciseType={quiz.exercice_type}
               exerciseInstruction={quiz.exercice_consigne}
               exerciseStatements={quiz.exercice_items}
+              exerciseChoiceData={quiz.exercice_champs}
               questions={[...quiz.quiz_questions]
                 .sort((a, b) => a.position - b.position)
                 .map((question) => ({

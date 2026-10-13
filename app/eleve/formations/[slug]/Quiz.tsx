@@ -23,10 +23,26 @@ type DiagramField = {
   y: number;
 };
 
+type ExerciseChoice = {
+  id: string;
+  texte: string;
+  ok?: boolean;
+};
+
 type ExerciseStatement = {
   id: string;
   texte: string;
-  reponse: "correct" | "a_corriger" | "aqueuse" | "adipeuse" | "fibreuse" | "mixte" | number;
+  reponse: string | string[] | number;
+  options?: ExerciseChoice[];
+  explication?: string;
+};
+
+type MultipleChoiceQuestion = {
+  id: string;
+  question: string;
+  options: ExerciseChoice[];
+  correctOptionIds: string[];
+  explication?: string;
 };
 
 type QuizProps = {
@@ -36,9 +52,10 @@ type QuizProps = {
   questions: Question[];
   exerciseImageUrl?: string | null;
   exerciseFields?: DiagramField[];
-  exerciseType?: "schema" | "affirmations" | "ordre" | "association";
+  exerciseType?: "schema" | "affirmations" | "ordre" | "association" | "redaction" | "choix_multiple";
   exerciseInstruction?: string;
   exerciseStatements?: ExerciseStatement[];
+  exerciseChoiceData?: unknown[];
 };
 
 type QuestionReview = {
@@ -64,13 +81,17 @@ export default function Quiz({
   exerciseType = "schema",
   exerciseInstruction = "",
   exerciseStatements = [],
+  exerciseChoiceData = [],
 }: QuizProps) {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<string, string>>({});
   const [statementAnswers, setStatementAnswers] = useState<Record<string, ExerciseStatement["reponse"]>>({});
+  const [multipleChoiceAnswers, setMultipleChoiceAnswers] = useState<Record<string, string[]>>({});
+  const [writtenAnswers, setWrittenAnswers] = useState<Record<string, string>>({});
   const [orderingAnswers, setOrderingAnswers] = useState<Record<string, string>>({});
   const [selectedExerciseChoice, setSelectedExerciseChoice] = useState<string | null>(null);
   const [exerciseReviewed, setExerciseReviewed] = useState(false);
+  const [writingCompleted, setWritingCompleted] = useState(false);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -92,10 +113,51 @@ export default function Quiz({
     return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
   });
   const passed = result !== null && result.score >= scorePassage;
-  const hasExercise = exerciseType !== "schema"
+  const storedChoiceStatements = exerciseChoiceData.length > 0 ? [] : exerciseStatements;
+  const multipleChoiceQuestions: MultipleChoiceQuestion[] = storedChoiceStatements.length > 0
+    ? storedChoiceStatements.map((item) => {
+        const options = (item.options ?? []).map((option, index) => ({
+          ...option,
+          id: option.id || `${item.id}-option-${index}`,
+        }));
+        const correctOptionIds = Array.isArray(item.reponse)
+          ? item.reponse.filter((id): id is string => typeof id === "string")
+          : options.filter((option) => option.ok).map((option) => option.id);
+        return { id: item.id, question: item.texte, options, correctOptionIds, explication: item.explication };
+      })
+    : exerciseChoiceData.flatMap((rawQuestion, questionIndex) => {
+        if (!rawQuestion || typeof rawQuestion !== "object") return [];
+        const question = rawQuestion as Record<string, unknown>;
+        const questionId = typeof question.id === "string" ? question.id : `stored-question-${questionIndex}`;
+        const options = Array.isArray(question.options)
+          ? question.options.flatMap((rawOption, optionIndex) => {
+              if (!rawOption || typeof rawOption !== "object") return [];
+              const option = rawOption as Record<string, unknown>;
+              if (typeof option.texte !== "string") return [];
+              return [{ id: `${questionId}-option-${optionIndex}`, texte: option.texte, ok: option.ok === true }];
+            })
+          : [];
+        const prompt = typeof question.question === "string" ? question.question : question.texte;
+        if (typeof prompt !== "string") return [];
+        return [{
+          id: questionId,
+          question: prompt,
+          options,
+          correctOptionIds: options.filter((option) => option.ok).map((option) => option.id),
+          explication: typeof question.explication === "string" ? question.explication : undefined,
+        }];
+      });
+  const hasExercise = exerciseType === "choix_multiple"
+    ? multipleChoiceQuestions.length > 0
+    : exerciseType !== "schema"
     ? exerciseStatements.length > 0
     : Boolean(exerciseImageUrl && exerciseFields.length > 0);
-  const correctExerciseCount = exerciseType === "ordre"
+  const correctExerciseCount = exerciseType === "choix_multiple"
+    ? multipleChoiceQuestions.filter((item) => {
+        const selected = multipleChoiceAnswers[item.id] ?? [];
+        return selected.length === item.correctOptionIds.length && item.correctOptionIds.every((id) => selected.includes(id));
+      }).length
+    : exerciseType === "ordre"
     ? exerciseStatements.filter((item) => Number(orderingAnswers[item.id]) === item.reponse).length
     : exerciseType === "affirmations" || exerciseType === "association"
     ? exerciseStatements.filter((statement) => statementAnswers[statement.id] === statement.reponse).length
@@ -234,12 +296,82 @@ export default function Quiz({
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-600">Exercice pédagogique</p>
-              <h5 className="mt-1 text-xl text-olive-800">{exerciseType === "association" ? "Identifier le type de cellulite" : exerciseType === "ordre" ? "Remettre la séance corps dans l’ordre" : exerciseType === "affirmations" ? "Choisissez la bonne réponse" : "Complétez le schéma"}</h5>
+              <h5 className="mt-1 text-xl text-olive-800">{exerciseType === "association" ? "Identifier le type de cellulite" : exerciseType === "ordre" ? "Remettre la séance corps dans l’ordre" : exerciseType === "affirmations" ? "Choisissez la bonne réponse" : exerciseType === "redaction" ? "Réponse rédigée" : exerciseType === "choix_multiple" ? "Choix multiples" : "Complétez le schéma"}</h5>
             </div>
           </div>
-          <p className="mt-2 text-xs leading-5 text-ink/60">
-            <span className="font-bold text-[#111111]">{exerciseInstruction || (exerciseType === "association" ? "Associez les 4 profils aux types : aqueuse, adipeuse, fibreuse, mixte." : exerciseType === "ordre" ? "Numérotez de 1 à 5 les étapes de la séance corps." : exerciseType === "affirmations" ? "Pour chaque affirmation, indiquez si elle est correcte ou à corriger." : "Faites glisser chaque réponse dans la zone correspondante. Sur téléphone ou au clavier, sélectionnez une réponse puis une zone.")}</span>{" "}
+          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink/80">
+            <span className="font-bold text-[#111111]">{exerciseInstruction || (exerciseType === "association" ? "Associez les 4 profils aux types : aqueuse, adipeuse, fibreuse, mixte." : exerciseType === "ordre" ? "Numérotez de 1 à 5 les étapes de la séance corps." : exerciseType === "affirmations" ? "Pour chaque affirmation, indiquez si elle est correcte ou à corriger." : exerciseType === "redaction" ? "Répondez aux questions en rédigeant vos propositions." : exerciseType === "choix_multiple" ? "Pour chaque question, cochez toutes les réponses qui conviennent." : "Faites glisser chaque réponse dans la zone correspondante. Sur téléphone ou au clavier, sélectionnez une réponse puis une zone.")}</span>
           </p>
+          {exerciseType === "choix_multiple" && (
+            <div className="mt-4 space-y-4" aria-label="Questions à choix multiples">
+              {multipleChoiceQuestions.map((item, index) => {
+                const selected = multipleChoiceAnswers[item.id] ?? [];
+                const expected = item.correctOptionIds;
+                const isCorrect = selected.length === expected.length && expected.every((id) => selected.includes(id));
+                return (
+                  <fieldset key={item.id} className={`border p-4 ${exerciseReviewed ? isCorrect ? "border-olive-300 bg-olive-50/70" : "border-red-200 bg-red-50/60" : "border-olive-200 bg-white/70"}`}>
+                    <legend className="px-1 text-sm font-semibold leading-6 text-ink">{index + 1}. {item.question}</legend>
+                    <div className="mt-2 grid gap-2">
+                      {(item.options ?? []).map((option) => {
+                        const isSelected = selected.includes(option.id);
+                        const isExpected = expected.includes(option.id);
+                        return (
+                          <label key={option.id} className={`flex cursor-pointer items-start gap-3 border px-3 py-2 text-sm leading-5 transition-colors ${exerciseReviewed && isExpected ? "border-olive-400 bg-olive-50 text-olive-900" : exerciseReviewed && isSelected ? "border-red-300 bg-red-50 text-red-800" : isSelected ? "border-olive-500 bg-olive-50 text-olive-900" : "border-olive-100 bg-white text-ink/80 hover:border-gold-500"}`}>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {
+                                setMultipleChoiceAnswers((current) => ({
+                                  ...current,
+                                  [item.id]: isSelected ? selected.filter((id) => id !== option.id) : [...selected, option.id],
+                                }));
+                                setExerciseReviewed(false);
+                              }}
+                              className="mt-1 accent-[#536044]"
+                            />
+                            <span>{option.texte}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {exerciseReviewed && <p className={`mt-2 text-xs font-semibold ${isCorrect ? "text-olive-800" : "text-red-700"}`}>{isCorrect ? "Bonne réponse." : "Sélection incomplète ou incorrecte. Les réponses attendues sont indiquées en vert."}</p>}
+                    {exerciseReviewed && item.explication && <p className="mt-2 text-xs leading-5 text-ink/70">{item.explication}</p>}
+                  </fieldset>
+                );
+              })}
+            </div>
+          )}
+          {exerciseType === "redaction" && (
+            <div className="mt-4 space-y-4" aria-label="Questions de l’exercice à rédiger">
+              {exerciseStatements.map((item, index) => (
+                <fieldset key={item.id} className="border border-olive-200 bg-white/70 p-4">
+                  <label htmlFor={`written-${item.id}`} className="block text-sm font-semibold leading-6 text-ink">
+                    {index + 1}. {item.texte}
+                  </label>
+                  <textarea
+                    id={`written-${item.id}`}
+                    rows={3}
+                    value={writtenAnswers[item.id] ?? ""}
+                    onChange={(event) => {
+                      setWrittenAnswers((current) => ({ ...current, [item.id]: event.target.value }));
+                      setWritingCompleted(false);
+                    }}
+                    className="mt-3 w-full resize-y border border-olive-300 bg-white px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-gold-500"
+                    aria-label={`Votre réponse à la question ${index + 1}`}
+                  />
+                </fieldset>
+              ))}
+              <button
+                type="button"
+                onClick={() => setWritingCompleted(true)}
+                disabled={!exerciseStatements.every((item) => writtenAnswers[item.id]?.trim())}
+                className="bg-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Terminer ma rédaction
+              </button>
+              {writingCompleted && <p role="status" className="text-sm text-olive-800">Exercice terminé. Les réponses rédigées ne sont pas notées automatiquement.</p>}
+            </div>
+          )}
           {exerciseType === "schema" && <div aria-label="Réponses à placer" className="mt-4 flex flex-wrap gap-2">
             {exerciseFields.map((field) => {
               const isPlaced = Object.values(exerciseAnswers).includes(field.id);
@@ -402,17 +534,19 @@ export default function Quiz({
               })}
             </div>
           )}
-          <button
+          {exerciseType !== "redaction" && <button
             type="button"
             onClick={() => setExerciseReviewed(true)}
             disabled={exerciseType !== "schema"
-              ? !exerciseStatements.every((statement) => exerciseType === "ordre" ? Boolean(orderingAnswers[statement.id]) : Boolean(statementAnswers[statement.id]))
+              ? exerciseType === "choix_multiple"
+                ? !multipleChoiceQuestions.every((item) => (multipleChoiceAnswers[item.id]?.length ?? 0) > 0)
+                : !exerciseStatements.every((statement) => exerciseType === "ordre" ? Boolean(orderingAnswers[statement.id]) : Boolean(statementAnswers[statement.id]))
               : !exerciseFields.every((field) => Boolean(exerciseAnswers[field.id]))}
             className="mt-4 bg-olive-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Vérifier l’exercice
-          </button>
-          {exerciseReviewed && <p role="status" className="mt-3 text-sm text-olive-800">{correctExerciseCount}/{exerciseType === "schema" ? exerciseFields.length : exerciseStatements.length} réponses correctes.</p>}
+          </button>}
+          {exerciseReviewed && <p role="status" className="mt-3 text-sm text-olive-800">{correctExerciseCount}/{exerciseType === "schema" ? exerciseFields.length : exerciseType === "choix_multiple" ? multipleChoiceQuestions.length : exerciseStatements.length} réponses correctes.</p>}
         </section>
       )}
       </div>
