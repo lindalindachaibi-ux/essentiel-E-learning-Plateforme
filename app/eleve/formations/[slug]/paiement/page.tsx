@@ -26,7 +26,7 @@ export default async function PaiementFormationPage({
 
   const { data: inscription } = await supabase
     .from("inscriptions")
-    .select("statut_paiement")
+    .select("statut_paiement, formule_choisie, prix_choisi")
     .eq("eleve_id", user.id)
     .eq("formation_id", formation.id)
     .single();
@@ -36,6 +36,13 @@ export default async function PaiementFormationPage({
   if (inscription.statut_paiement === "reussi") {
     redirect(`/eleve/formations/${formation.slug}`);
   }
+
+  const formulaLabels: Record<string, string> = {
+    initiale: "Formule initiale",
+    formule_2: "Formule 2",
+    formule_3: "Formule 3",
+  };
+  const formulaLabel = formulaLabels[inscription.formule_choisie] ?? "Formule initiale";
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -67,13 +74,16 @@ export default async function PaiementFormationPage({
             <p className="mt-3 text-sm leading-6 text-ink/65">{formation.description}</p>
 
             <div className="mt-8 flex items-center justify-between border-y border-olive-200 py-5">
-              <span className="text-sm text-ink/60">Montant à régler</span>
-              <span className="text-2xl font-semibold text-olive-700">{formation.prix} DT</span>
+              <div>
+                <span className="block text-sm text-ink/60">{formulaLabel}</span>
+                <span className="mt-1 block text-sm text-ink/60">Montant à régler</span>
+              </div>
+              <span className="text-2xl font-semibold text-olive-700">{inscription.prix_choisi} DT</span>
             </div>
 
             <PaymentForm
               formationTitre={formation.titre}
-              montant={formation.prix}
+              montant={inscription.prix_choisi}
               prenom={profile?.prenom ?? ""}
               nom={profile?.nom ?? ""}
               email={profile?.email ?? user.email ?? ""}

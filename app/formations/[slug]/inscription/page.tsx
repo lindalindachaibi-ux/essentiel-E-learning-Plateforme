@@ -18,6 +18,14 @@ type Coordonnees = {
   telephone: string;
 };
 
+const FORMULES = [
+  { value: "initiale", label: "Formule initiale", supplement: 0 },
+  { value: "formule_2", label: "Formule 2", supplement: 200 },
+  { value: "formule_3", label: "Formule 3", supplement: 600 },
+] as const;
+
+type FormulaChoice = (typeof FORMULES)[number]["value"];
+
 export default function FormationInscriptionPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
@@ -39,9 +47,12 @@ export default function FormationInscriptionPage() {
     email: "",
     telephone: "",
   });
+  const [selectedFormula, setSelectedFormula] = useState<FormulaChoice>("initiale");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const selectedSupplement = FORMULES.find((formula) => formula.value === selectedFormula)?.supplement ?? 0;
+  const selectedPrice = formation?.prix == null ? null : Number(formation.prix) + selectedSupplement;
 
   useEffect(() => {
     async function load() {
@@ -132,9 +143,9 @@ export default function FormationInscriptionPage() {
       return;
     }
 
-    const { error: inscriptionError } = await supabase.from("inscriptions").insert({
-      eleve_id: user.id,
-      formation_id: formation.id,
+    const { error: inscriptionError } = await supabase.rpc("create_inscription_with_formula", {
+      p_formation_id: formation.id,
+      p_formule_choisie: selectedFormula,
     });
 
     if (inscriptionError) {
@@ -177,7 +188,7 @@ export default function FormationInscriptionPage() {
           )}
           {formation && (
             <p className="mt-4 text-sm font-semibold text-olive-700">
-              Tarif : {formation.prix ?? "—"} DT
+              Tarif de base : {formation.prix ?? "—"} DT
             </p>
           )}
 
@@ -222,11 +233,48 @@ export default function FormationInscriptionPage() {
                 className="mt-2 w-full rounded-md border border-olive-200 px-3 py-3 text-sm font-normal normal-case tracking-normal focus:outline-none focus:ring-1 focus:ring-gold-500"
               />
             </label>
+            <fieldset>
+              <legend className="text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">
+                Choisissez votre formule
+              </legend>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                {FORMULES.map((formula) => {
+                  const price = formation?.prix == null ? null : Number(formation.prix) + formula.supplement;
+                  const selected = selectedFormula === formula.value;
+
+                  return (
+                    <label
+                      key={formula.value}
+                      className={`cursor-pointer border p-4 ${selected ? "border-olive-700 bg-olive-50" : "border-olive-200 bg-white"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="formule"
+                        value={formula.value}
+                        checked={selected}
+                        onChange={() => setSelectedFormula(formula.value)}
+                        className="mr-2 accent-[#536044]"
+                      />
+                      <span className="text-sm font-semibold text-olive-800">{formula.label}</span>
+                      <span className="mt-2 block text-xs text-ink/60">
+                        {formula.supplement === 0 ? "Tarif de base" : `+ ${formula.supplement} DT`}
+                      </span>
+                      <span className="mt-1 block text-sm font-semibold text-olive-700">
+                        {price == null ? "—" : `${price} DT`}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <p className="border-y border-olive-200 py-4 text-sm font-semibold text-olive-800">
+              Total à payer : {selectedPrice == null ? "—" : `${selectedPrice} DT`}
+            </p>
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button
               type="submit"
-              disabled={submitting || !formation}
+              disabled={submitting || !formation || selectedPrice == null}
               className="w-full bg-olive-700 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white hover:bg-gold-600 disabled:opacity-50"
             >
               {submitting ? "Enregistrement..." : "Valider mon inscription"}

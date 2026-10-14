@@ -67,6 +67,9 @@ create table public.inscriptions (
   id uuid primary key default gen_random_uuid(),
   eleve_id uuid not null references public.profiles(id),
   formation_id uuid not null references public.formations(id),
+  formule_choisie text not null default 'initiale'
+    check (formule_choisie in ('initiale', 'formule_2', 'formule_3')),
+  prix_choisi numeric(10,2) not null,
   statut_paiement text not null default 'en_attente'
     check (statut_paiement in ('en_attente', 'reussi', 'echoue', 'rembourse')),
   progression numeric(5,2) not null default 0, -- % de progression
@@ -397,3 +400,62 @@ create policy "leçons: élève inscrit et payé"
 -- une fonction serveur (webhook Konnect) avec la clé service_role,
 -- jamais directement depuis le client — c'est ce qui empêche un élève
 -- de se donner un accès "payé" sans payer.
+
+create or replace function public.create_inscription_with_formula(
+  p_formation_id uuid,
+  p_formule_choisie text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_eleve_id uuid := auth.uid();
+  v_prix_base numeric(10,2);
+  v_supplement numeric(10,2);
+  v_inscription_id uuid;
+begin
+  if v_eleve_id is null then
+    raise exception 'Authentification requise' using errcode = '28000';
+  end if;
+
+  select f.prix into v_prix_base
+  from public.formations f
+  where f.id = p_formation_id;
+
+  if not found then
+    raise exception 'Formation introuvable' using errcode = 'P0002';
+  end if;
+
+  case p_formule_choisie
+    when 'initiale' then v_supplement := 0;
+    when 'formule_2' then v_supplement := 200;
+    when 'formule_3' then v_supplement := 600;
+    else raise exception 'Formule invalide' using errcode = '22023';
+  end case;
+
+  insert into public.inscriptions (
+    eleve_id,
+    formation_id,
+    formule_choisie,
+    prix_choisi,
+    statut_paiement,
+    progression
+  ) values (
+    v_eleve_id,
+    p_formation_id,
+    p_formule_choisie,
+    v_prix_base + v_supplement,
+    'en_attente',
+    0
+  )
+  returning id into v_inscription_id;
+
+  return v_inscription_id;
+end;
+$$;
+
+revoke all on function public.create_inscription_with_formula(uuid, text) from public;
+revoke all on function public.create_inscription_with_formula(uuid, text) from anon;
+grant execute on function public.create_inscription_with_formula(uuid, text) to authenticated;
