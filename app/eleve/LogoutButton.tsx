@@ -1,25 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "../../lib/supabase/client";
+import { logout } from "../../lib/auth/actions";
 
 export default function LogoutButton() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleLogout() {
     setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      setLoading(false);
-      return;
-    }
-
-    router.replace("/login");
-    router.refresh();
+    await logout(); // déconnexion côté serveur, puis redirection vers /login
   }
 
   return (

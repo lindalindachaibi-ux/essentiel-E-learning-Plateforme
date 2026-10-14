@@ -1,142 +1,78 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "../../../lib/supabase/client";
+import Link from "next/link";
+import { register } from "../../../lib/auth/actions";
+import { AuthCard, FormMessage, inputClass, primaryButtonClass } from "../_components/AuthCard";
+import Turnstile from "../_components/Turnstile";
+import { useAuthForm } from "../_components/useAuthForm";
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const [role, setRole] = useState<"eleve" | "formateur">("eleve");
-  const [form, setForm] = useState({
-    prenom: "",
-    nom: "",
-    email: "",
-    password: "",
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { state, pending, onSubmit, resetKey } = useAuthForm(register);
 
-  const supabase = createClient();
-
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    const email = form.email.trim().toLowerCase();
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password: form.password,
-      options: {
-        data: { prenom: form.prenom, nom: form.nom, role },
-      },
-    });
-
-    setLoading(false);
-
-    if (error) {
-      if (
-        error.status === 429 ||
-        error.message.toLowerCase().includes("rate limit")
-      ) {
-        setError(
-          "Supabase limite temporairement l'envoi des emails de confirmation pour ce projet. Attendez un moment puis réessayez, ou configurez un SMTP personnalisé dans Supabase."
-        );
-      } else {
-        setError(error.message);
-      }
-      return;
-    }
-
-    router.push("/login");
+  if (state.success) {
+    return (
+      <AuthCard title="Vérifiez votre email" subtitle="Dernière étape">
+        <FormMessage success={state.success} />
+        <p className="text-xs text-center text-ink/60 mt-6">
+          <Link href="/login" className="text-gold-600 hover:underline">
+            Retour à la connexion
+          </Link>
+        </p>
+      </AuthCard>
+    );
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-beige-100 px-4">
-      <div className="w-full max-w-sm bg-white/80 rounded-card border border-gold-500/30 p-8 shadow-sm">
-        <h1 className="font-serif text-3xl text-olive-700 mb-1 text-center">
-          Créer un compte
-        </h1>
-        <p className="text-sm text-ink/60 text-center mb-6">
-          Rejoignez la communauté Essenti&apos;Elle
-        </p>
+    <AuthCard title="Créer un compte" subtitle="Rejoignez la communauté Essenti'Elle">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="flex gap-3">
+          <input name="prenom" required maxLength={80} autoComplete="given-name" placeholder="Prénom" className={`${inputClass} w-1/2`} />
+          <input name="nom" required maxLength={80} autoComplete="family-name" placeholder="Nom" className={`${inputClass} w-1/2`} />
+        </div>
+        <input type="email" name="email" required autoComplete="email" placeholder="Email" className={inputClass} />
+        <input
+          type="password"
+          name="password"
+          required
+          minLength={10}
+          autoComplete="new-password"
+          placeholder="Mot de passe (10 caractères min.)"
+          className={inputClass}
+        />
+        <input
+          type="password"
+          name="confirm"
+          required
+          minLength={10}
+          autoComplete="new-password"
+          placeholder="Confirmer le mot de passe"
+          className={inputClass}
+        />
 
-        <form onSubmit={handleRegister} className="space-y-4">
-          <fieldset>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">Je crée un compte</legend>
-            <div className="grid grid-cols-2 border border-olive-200 p-1">
-              <button
-                type="button"
-                aria-pressed={role === "eleve"}
-                onClick={() => setRole("eleve")}
-                className={`px-3 py-2 text-sm font-medium transition-colors ${role === "eleve" ? "bg-olive-700 text-white" : "text-olive-700 hover:bg-olive-50"}`}
-              >
-                Élève
-              </button>
-              <button
-                type="button"
-                aria-pressed={role === "formateur"}
-                onClick={() => setRole("formateur")}
-                className={`px-3 py-2 text-sm font-medium transition-colors ${role === "formateur" ? "bg-olive-700 text-white" : "text-olive-700 hover:bg-olive-50"}`}
-              >
-                Formateur
-              </button>
-            </div>
-          </fieldset>
+        <label className="flex items-start gap-2 text-xs text-ink/70">
+          <input type="checkbox" name="cgv" required className="mt-0.5" />
+          <span>
+            J&apos;accepte les{" "}
+            <Link href="/cgv" target="_blank" className="text-gold-600 hover:underline">
+              conditions générales de vente
+            </Link>
+          </span>
+        </label>
 
-          <div className="flex gap-3">
-            <input
-              required
-              placeholder="Prénom"
-              value={form.prenom}
-              onChange={(e) => setForm({ ...form, prenom: e.target.value })}
-              className="w-1/2 rounded-md border border-olive-200 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-            <input
-              required
-              placeholder="Nom"
-              value={form.nom}
-              onChange={(e) => setForm({ ...form, nom: e.target.value })}
-              className="w-1/2 rounded-md border border-olive-200 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
-          <input
-            type="email"
-            required
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="w-full rounded-md border border-olive-200 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold-500"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Mot de passe (6 caractères min.)"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="w-full rounded-md border border-olive-200 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold-500"
-          />
+        <Turnstile resetKey={resetKey} />
+        <FormMessage error={state.error} />
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
+          {pending ? "Création..." : "Créer mon compte"}
+        </button>
+      </form>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-olive-600 hover:bg-olive-700 text-white rounded-md py-2 text-sm font-medium transition-colors disabled:opacity-50"
-          >
-            {loading ? "Création..." : "Créer mon compte"}
-          </button>
-        </form>
-
-        <p className="text-xs text-center text-ink/60 mt-6">
-          Déjà un compte ?{" "}
-          <a href="/login" className="text-gold-600 hover:underline">
-            Se connecter
-          </a>
-        </p>
-      </div>
-    </main>
+      <p className="text-xs text-center text-ink/60 mt-6">
+        Déjà un compte ?{" "}
+        <Link href="/login" className="text-gold-600 hover:underline">
+          Se connecter
+        </Link>
+      </p>
+    </AuthCard>
   );
 }
