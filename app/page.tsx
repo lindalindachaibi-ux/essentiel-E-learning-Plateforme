@@ -1,6 +1,11 @@
 import { createClient } from "../lib/supabase/server";
 import HomeImageCarousel, { type CarouselImage } from "../components/HomeImageCarousel";
 
+const featuredFormationOrder = new Map([
+  ["f8cc297c-05fc-4f02-bc9e-c10794183a06", 0],
+  ["80e0a54d-dc84-4bf6-9119-4a6ba8ebeaa3", 1],
+]);
+
 const centreImages: CarouselImage[] = [
   {
     src: "/Images/Salle%20de%20soins%20moderne%20et%20lumineuse.png",
@@ -72,7 +77,10 @@ export default async function HomePage() {
     duree: "Parcours en ligne",
     public: "Accessible à toutes et tous",
     categorie: "Formation bien-être",
-  }));
+  })).sort((a, b) =>
+    (featuredFormationOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER)
+    - (featuredFormationOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+  );
 
   return (
     <main className="min-h-screen">
