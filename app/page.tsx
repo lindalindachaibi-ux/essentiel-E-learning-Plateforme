@@ -80,7 +80,7 @@ export default async function HomePage() {
   })).sort((a, b) =>
     (featuredFormationOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER)
     - (featuredFormationOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
-  );
+  ).slice(0, 3);
 
   return (
     <main className="min-h-screen">
@@ -126,12 +126,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Catalogue */}
+      {/* Formations en vedette */}
       <section id="formations" className="mx-auto max-w-6xl px-5 py-20 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 border-b border-olive-200 pb-6 md:flex-row md:items-end">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">À votre rythme, depuis chez vous</p>
-            <h2 className="text-4xl text-olive-800 md:text-5xl">Nos formations en ligne</h2>
+            <h2 className="text-4xl text-olive-800 md:text-5xl">Nos formations à la une</h2>
           </div>
           <p className="max-w-xs text-sm leading-6 text-ink/60">Des savoirs utiles, une approche humaine et des outils directement applicables.</p>
         </div>
@@ -184,6 +184,16 @@ export default async function HomePage() {
                 </div>
               </article>
             ))}
+          </div>
+        )}
+        {formationsAffichees.length > 0 && (
+          <div className="mt-10 flex justify-center">
+            <a
+              href="/formations"
+              className="inline-flex items-center gap-4 border border-olive-700 px-6 py-4 text-xs font-semibold uppercase tracking-[0.16em] text-olive-800 transition-colors hover:bg-olive-700 hover:text-white"
+            >
+              Découvrez nos formations <span aria-hidden="true" className="text-lg leading-none">→</span>
+            </a>
           </div>
         )}
       </section>
