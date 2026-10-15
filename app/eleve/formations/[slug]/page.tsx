@@ -122,7 +122,7 @@ export default async function EleveFormationPage({
 
   const { data: inscription } = await supabase
     .from("inscriptions")
-    .select("statut_paiement, progression")
+    .select("id, statut_paiement, progression")
     .eq("eleve_id", user.id)
     .eq("formation_id", formation.id)
     .maybeSingle();
@@ -134,6 +134,12 @@ export default async function EleveFormationPage({
   if (inscription.statut_paiement !== "reussi") {
     redirect(`/eleve/formations/${safeSlug}/paiement`);
   }
+
+  const { data: certificate } = await supabase
+    .from("certificats")
+    .select("id, numero, delivre_le")
+    .eq("inscription_id", inscription.id)
+    .maybeSingle();
 
   const [
     { data: modulesData },
@@ -243,6 +249,26 @@ export default async function EleveFormationPage({
                 />
               </div>
             </div>
+
+            {certificate ? (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-l-2 border-gold-500 bg-gold-50/70 px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-olive-900">Votre certificat est prêt</p>
+                  <p className="mt-1 text-xs text-ink/60">{certificate.numero} · délivré le {certificate.delivre_le}</p>
+                </div>
+                <a
+                  href={`/api/certificats/${slug}`}
+                  download
+                  className="inline-flex bg-olive-700 px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-gold-600"
+                >
+                  Télécharger le certificat
+                </a>
+              </div>
+            ) : Number(inscription.progression) >= 80 && Number(inscription.progression) <= 100 ? (
+              <p role="status" className="mt-6 border-l-2 border-gold-500 bg-gold-50/70 px-4 py-3 text-sm text-ink/70">
+                Votre progression atteint le seuil de 80 %. Le certificat sera disponible après vérification de votre nom et du domaine de la formation.
+              </p>
+            ) : null}
 
             {formation.programme && (
               <div className="mt-10 border-t border-olive-200 pt-7">
