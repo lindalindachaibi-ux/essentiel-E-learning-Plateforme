@@ -1,24 +1,30 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "../../../../../lib/supabase/server";
-import PaymentForm from "./PaymentForm";
+
+const WHATSAPP_NUMBER = "21623163109";
 
 export default async function PaiementFormationPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const { slug: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?next=/eleve/formations/${params.slug}/paiement`);
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/eleve/formations/${slug}/paiement`)}`);
+  }
 
   const { data: formation } = await supabase
     .from("formations")
     .select("id, slug, titre, description, prix, image_url")
-    .eq("slug", params.slug)
+    .eq("slug", slug)
     .eq("is_published", true)
     .single();
 
@@ -34,7 +40,7 @@ export default async function PaiementFormationPage({
   if (!inscription) notFound();
 
   if (inscription.statut_paiement === "reussi") {
-    redirect(`/eleve/formations/${formation.slug}`);
+    redirect(`/eleve/formations/${encodeURIComponent(formation.slug)}`);
   }
 
   const formulaLabels: Record<string, string> = {
@@ -49,6 +55,19 @@ export default async function PaiementFormationPage({
     .select("prenom, nom, email, telephone")
     .eq("id", user.id)
     .maybeSingle();
+
+  const nomComplet = `${profile?.prenom ?? ""} ${profile?.nom ?? ""}`.trim();
+
+  const message =
+    `Bonjour, je souhaite finaliser mon inscription.\n\n` +
+    `Formation : ${formation.titre}\n` +
+    `${formulaLabel}\n` +
+    `Montant : ${inscription.prix_choisi} DT\n` +
+    (nomComplet ? `Nom : ${nomComplet}\n` : "") +
+    (profile?.telephone ? `Téléphone : ${profile.telephone}\n` : "") +
+    `\nPouvez-vous m'indiquer comment payer (D17, mandat minute, virement bancaire) ?`;
+
+  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
   return (
     <main className="min-h-screen bg-beige-100 px-5 py-10 lg:px-8">
@@ -81,14 +100,30 @@ export default async function PaiementFormationPage({
               <span className="text-2xl font-semibold text-olive-700">{inscription.prix_choisi} DT</span>
             </div>
 
-            <PaymentForm
-              formationTitre={formation.titre}
-              montant={inscription.prix_choisi}
-              prenom={profile?.prenom ?? ""}
-              nom={profile?.nom ?? ""}
-              email={profile?.email ?? user.email ?? ""}
-              telephone={profile?.telephone ?? ""}
-            />
+            <div className="mt-8 space-y-5">
+              <div className="border border-olive-200 bg-beige-100 p-5 text-sm leading-6 text-ink/70">
+                <p className="font-semibold text-olive-800">Moyens de paiement acceptés</p>
+                <ul className="mt-2 list-disc pl-5">
+                  <li>D17</li>
+                  <li>Mandat minute</li>
+                  <li>Virement bancaire</li>
+                  <li>Facilité de paiement de 4 jusqu'a 10 fois</li>
+                </ul>
+                <p className="mt-3">
+                  Contactez-nous sur WhatsApp : nous vous enverrons les coordonnées de paiement
+                  et activerons votre accès dès réception.
+                </p>
+              </div>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 bg-green-600 px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-green-700"
+              >
+                Payer via WhatsApp
+              </a>
+            </div>
           </div>
         </section>
       </div>
