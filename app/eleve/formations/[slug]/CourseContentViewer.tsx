@@ -368,21 +368,10 @@ export default function CourseContentViewer({
           {lesson.pdf_url && <a href={lesson.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border-2 border-olive-300 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-olive-800 transition-colors hover:border-gold-600 hover:text-gold-700">PDF ↗</a>}
         </div>
 
-        {lesson.contenu && lesson.image_url ? (
-          <div id={`lesson-content-${lesson.id}`} className="mt-6 grid gap-6 md:grid-cols-2 md:items-start">
-            <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
-              <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
-            </div>
-            <div className="space-y-3">
-              <img src={lesson.image_url} alt={lesson.titre} className="h-auto w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
-              <DownloadImageButton src={lesson.image_url} />
-            </div>
-          </div>
-        ) : (
-          <>
+        {(lesson.contenu || lesson.image_url) && (
+          <div className="mt-6 space-y-6">
             {lesson.contenu && (
-              <div id={`lesson-content-${lesson.id}`} className="mt-6">
+              <div id={`lesson-content-${lesson.id}`}>
                 <div className="border-l-2 border-gold-500 bg-[#f7f6ef] px-5 py-5 md:px-6 md:py-6">
                   <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive-700">Contenu de la leçon</p>
                   <LessonContent content={lesson.contenu} className="max-w-3xl text-[15px] leading-8 text-black" />
@@ -390,12 +379,12 @@ export default function CourseContentViewer({
               </div>
             )}
             {lesson.image_url && (
-              <div className="mt-6 space-y-3">
+              <div className="space-y-3">
                 <img src={lesson.image_url} alt={lesson.titre} className="h-auto w-full border border-olive-100 bg-[#f7f6ef] p-3 object-contain" />
                 <DownloadImageButton src={lesson.image_url} />
               </div>
             )}
-          </>
+          </div>
         )}
 
         {isLastLessonOfModule && !allCurrentModuleLessonsCompleted && chapterQuizzes.length > 0 && (
