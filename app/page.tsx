@@ -7,46 +7,14 @@ const featuredFormationOrder = new Map([
 ]);
 
 const centreImages: CarouselImage[] = [
-  {
-    src: "/Images/Salle%20de%20soins%20moderne%20et%20lumineuse.png",
-    alt: "Espace de soins du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/Salle%20de%20th%C3%A9rapie%20moderne%20et%20%C3%A9pur%C3%A9e.png",
-    alt: "Cabinet de soins et de consultation du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/salle%20de%20formation.png",
-    alt: "Salle de formation du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/coin.png",
-    alt: "Coin détente du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/Réception-moderne.png",
-    alt: "Accueil du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/salle%20d%27attente.png",
-    alt: "Salle d'attente du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/salle%20de%20r%C3%A9union.png",
-    alt: "Salle de réunion du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
-  {
-    src: "/Images/salle%20de%20r%C3%A9union%201.png",
-    alt: "Espace de réunion et de formation du centre Essenti'Elle",
-    credit: "Centre Essenti'Elle",
-  },
+  { src: "/Images/Salle%20de%20soins%20moderne%20et%20lumineuse.png", alt: "Espace de soins du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/Salle%20de%20th%C3%A9rapie%20moderne%20et%20%C3%A9pur%C3%A9e.png", alt: "Cabinet de soins et de consultation du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/salle%20de%20formation.png", alt: "Salle de formation du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/coin.png", alt: "Coin détente du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/Réception-moderne.png", alt: "Accueil du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/salle%20d%27attente.png", alt: "Salle d'attente du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/salle%20de%20r%C3%A9union.png", alt: "Salle de réunion du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
+  { src: "/Images/salle%20de%20r%C3%A9union%201.png", alt: "Espace de réunion et de formation du centre Essenti'Elle", credit: "Centre Essenti'Elle" },
 ];
 
 const djerbaImages: CarouselImage[] = [
@@ -54,13 +22,82 @@ const djerbaImages: CarouselImage[] = [
     src: "https://images.unsplash.com/photo-1627298628183-ab85392ea27b?auto=format&fit=crop&w=1200&q=80",
     alt: "Plage ensoleillée de Djerba, entre sable et mer Méditerranée",
     creditUrl: "https://unsplash.com/photos/people-on-beach-during-daytime-nEkkyuW8zas",
+    
   },
   {
-    src: "https://images.unsplash.com/photo-1635283860905-b0a0012ddf3c?auto=format&fit=crop&w=1200&q=80",
-    alt: "Architecture traditionnelle d'un édifice de l'île de Djerba",
-    creditUrl: "https://unsplash.com/photos/a-large-white-building-sitting-in-the-middle-of-a-desert-EeKhGQ0_mRs",
+    src: "Chevaux-sellés-au-bord-de-l’océan.webp?auto=format&fit=crop&w=1200&q=80",
+    alt: "Chevaux sellés au bord del’océan.webp",
+    creditUrl: "Chevaux-sellés-au-bord-de-l’océan.webp",
+    credit:"Activité : balade à cheval"
+  },
+  {
+   src: "activité-qoad.webp?auto=format&fit=crop&w=1200&q=80",
+    alt: "activité-qoad",
+    creditUrl: "activité-qoad.webp",
+    credit: "Activité : balade en Quad" 
+  },
+   {
+   src: "clinique-echifa.webp?auto=format&fit=crop&w=1200&q=80",
+    alt: "Pôle Hospitalier International ECHIFA",
+    creditUrl: "clinique-echifa.webp",
+    credit: "Clinique ECHIFA" 
   },
 ];
+
+const focus =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-600";
+const btnPrimary = `inline-flex items-center justify-center bg-olive-700 px-7 py-3.5 text-sm font-semibold tracking-wide text-white transition-colors hover:bg-olive-800 ${focus}`;
+const btnOutline = `inline-flex items-center justify-center border border-olive-700 px-7 py-3.5 text-sm font-semibold tracking-wide text-olive-800 transition-colors hover:bg-olive-700 hover:text-white ${focus}`;
+
+const steps = [
+  { t: "Créez votre compte", d: "L'inscription est gratuite et prend quelques minutes." },
+  { t: "Choisissez votre formation", d: "Parcourez le catalogue et sélectionnez la formule qui vous convient." },
+  { t: "Réglez en ligne", d: "Votre paiement débloque immédiatement l'accès aux cours." },
+  { t: "Étudiez et obtenez votre certificat", d: "Modules, quiz de validation, examen final, puis certificat à télécharger." },
+];
+
+const atouts = [
+  { t: "Cours en vidéo, audio et PDF", d: "Des supports variés pour chaque leçon." },
+  { t: "Quiz à chaque module", d: "Validez vos acquis avant de passer au suivant." },
+  { t: "Certificat Essenti'Elle", d: "Délivré à l'issue de votre parcours." },
+  { t: "Accès 24h/24", d: "Depuis chez vous, à votre rythme." },
+];
+
+/* Icône avion (SVG) : s'affiche partout, contrairement à certains emojis */
+function PlaneIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+    </svg>
+  );
+}
+
+/* Drapeau de la France (SVG) : l'emoji 🇫🇷 s'affiche « FR » sur Windows */
+function FranceFlag({ className = "h-5 w-7" }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 3 2"
+      className={`${className} border border-olive-200`}
+      role="img"
+      aria-label="Drapeau de la France"
+    >
+      <rect width="1" height="2" x="0" fill="#002654" />
+      <rect width="1" height="2" x="1" fill="#ffffff" />
+      <rect width="1" height="2" x="2" fill="#ed2939" />
+    </svg>
+  );
+}
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -72,271 +109,359 @@ export default async function HomePage() {
     .eq("is_published", true)
     .order("created_at", { ascending: false });
 
-  const formationsAffichees = (formations ?? []).map((formation) => ({
-    ...formation,
-    duree: "Parcours en ligne",
-    public: "Accessible à toutes et tous",
-    categorie: "Formation bien-être",
-  })).sort((a, b) =>
-    (featuredFormationOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER)
-    - (featuredFormationOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
-  ).slice(0, 3);
+  const formationsAffichees = (formations ?? [])
+    .map((formation) => ({
+      ...formation,
+      duree: "Parcours en ligne",
+      public: "Accessible à toutes et tous",
+      categorie: "Formation bien-être",
+    }))
+    .sort(
+      (a, b) =>
+        (featuredFormationOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+        (featuredFormationOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+    )
+    .slice(0, 3);
 
   return (
-    <main className="min-h-screen">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 lg:px-8">
-        <a href="/" className="font-serif text-3xl font-semibold tracking-tight text-olive-700">
-          Essenti<span className="text-gold-600">&apos;</span>Elle
-        </a>
-        <a href="/login" className="text-xs font-semibold uppercase tracking-[0.18em] text-olive-700 hover:text-gold-600">
-          Créer un compte / Se connecter
-        </a>
-      </nav>
+    <main className="min-h-screen bg-[#fffdf8]">
+      {/* ───────── Header ───────── */}
+      <header className="sticky top-0 z-40 border-b border-olive-200/70 bg-[#fffdf8]/90 backdrop-blur">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8" aria-label="Navigation principale">
+          <a href="/" className={`font-serif text-3xl font-semibold tracking-tight text-olive-700 ${focus}`}>
+            Essenti<span className="text-gold-600">&apos;</span>Elle
+          </a>
+          <div className="hidden items-center gap-9 text-sm font-medium text-olive-800 md:flex">
+            <a href="#parcours" className="hover:text-gold-600">Comment ça marche</a>
+            <a href="#formations" className="hover:text-gold-600">Formations</a>
+            <a href="#formules" className="hover:text-gold-600">Formules</a>
+            <a href="#immersion" className="hover:text-gold-600">Stage à Djerba</a>
+          </div>
+          <div className="flex items-center gap-5">
+            <a href="/login" className="text-sm font-medium text-olive-800 hover:text-gold-600">Se connecter</a>
+            <a href="/register" className="hidden bg-olive-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-olive-800 sm:inline-flex">
+              Créer un compte
+            </a>
+          </div>
+        </nav>
+      </header>
 
-      <section className="relative overflow-hidden border-y border-olive-200/70 bg-[#eef0e7] px-5 py-14 lg:px-8 lg:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-[1.05fr_0.95fr]">
-          <div className="animate-fade-up">
-            <p className="mb-4 font-script text-5xl leading-none text-gold-600">Le savoir-faire au cœur du bien-être</p>
-            <h1 className="max-w-2xl text-5xl leading-[0.95] text-olive-800 md:text-7xl">
-              Des formations pour révéler votre pratique.
+      {/* ───────── Hero ───────── */}
+      <section className="relative overflow-hidden bg-[#eef0e7] px-5 pb-20 pt-14 lg:px-8 lg:pb-28 lg:pt-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-[1.05fr_0.95fr]">
+          <div className="animate-fade-up motion-reduce:animate-none">
+            <p className="font-script text-4xl leading-none text-gold-600 md:text-5xl">Le savoir-faire au cœur du bien-être</p>
+            <h1 className="mt-5 max-w-xl text-5xl font-medium leading-[1.02] tracking-tight text-olive-800 md:text-6xl lg:text-7xl">
+              Apprenez un métier du bien-être, entièrement en ligne.
             </h1>
-            <p className="mt-7 max-w-xl text-sm leading-7 text-ink/70 md:text-base">
-              Développez vos compétences à votre rythme grâce à des parcours accessibles, concrets et pensés pour les métiers de l&apos;accompagnement.
+            <p className="mt-6 max-w-lg text-base leading-8 text-ink/70">
+              La plateforme de formation du centre Essenti&apos;Elle : des cours en vidéo, audio et PDF, des quiz pour valider chaque module et un certificat à la fin de votre parcours.
             </p>
-            <a href="#formations" className="mt-8 inline-flex items-center bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-olive-800">
-              Découvrir les formations <span className="ml-4 text-lg leading-none">↓</span>
-            </a>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href="#formations" className={btnPrimary}>Voir les formations</a>
+              <a href="/register" className={btnOutline}>Créer mon compte</a>
+            </div>
+            <p className="mt-6 text-sm text-ink/55">
+              Centre de formation 100 % féminin, basé à Djerba.
+            </p>
           </div>
-          <div className="animate-fade-up [animation-delay:160ms]">
-            <HomeImageCarousel images={centreImages} label="Notre univers de pratique" />
+
+          <div className="relative pb-10 md:pb-0">
+            <HomeImageCarousel images={centreImages} label="Notre centre à Djerba" />
+            {/* Aperçu illustratif de l'espace élève 
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-2 left-3 hidden w-72 border border-olive-200 bg-[#fffdf8] p-5 shadow-[0_24px_60px_rgba(48,53,43,0.18)] md:block lg:-left-6"
+            >
+              <p className="text-xs font-semibold text-gold-700">Aperçu de votre espace élève</p>
+              <p className="mt-1.5 font-serif text-xl leading-tight text-olive-800">Module 2 : Digestion &amp; Microbiote</p>
+              <div className="mt-4 h-1.5 w-full bg-olive-100">
+                <div className="h-full w-3/5 bg-gold-600" />
+              </div>
+              <p className="mt-2 text-xs text-ink/60">3 chapitres sur 5 terminés</p>
+              <ul className="mt-4 space-y-2 border-t border-olive-100 pt-4 text-xs text-ink/70">
+                <li className="flex justify-between gap-3"><span>Quiz du module</span><span className="font-semibold text-olive-700">Réussite à 80 %</span></li>
+                <li className="flex justify-between gap-3"><span>Certificat</span><span className="font-semibold text-olive-700">En fin de parcours</span></li>
+              </ul>
+            </div>
+            */}
           </div>
         </div>
       </section>
 
-      <section className="border-b border-olive-200 bg-[#fffdf8] px-5 py-8 lg:px-8">
-        <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2">
-          <div className="border-l-2 border-gold-600 pl-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">Un vrai débouché professionnel</p>
-            <p className="mt-2 font-serif text-2xl leading-tight text-olive-800">Possibilité d&apos;embauche à l&apos;issue de la formation</p>
-          </div>
-          <div className="border-l-2 border-gold-600 pl-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">Valorisez votre parcours</p>
-            <p className="mt-2 font-serif text-2xl leading-tight text-olive-800">Certificat international délivré par Essenti&apos;Elle</p>
-          </div>
-        </div>
+      {/* ───────── Atouts ───────── */}
+      <section className="border-b border-olive-200/70 bg-[#fffdf8] px-5 py-12 lg:px-8">
+        <dl className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {atouts.map((a) => (
+            <div key={a.t} className="border-l-2 border-gold-600 pl-5">
+              <dt className="font-serif text-xl leading-snug text-olive-800">{a.t}</dt>
+              <dd className="mt-1.5 text-sm leading-6 text-ink/60">{a.d}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      {/* Formations en vedette */}
-      <section id="formations" className="mx-auto max-w-6xl px-5 py-20 lg:px-8">
-        <div className="mb-10 flex flex-col justify-between gap-4 border-b border-olive-200 pb-6 md:flex-row md:items-end">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">À votre rythme, depuis chez vous</p>
-            <h2 className="text-4xl text-olive-800 md:text-5xl">Nos formations à la une</h2>
-          </div>
-          <p className="max-w-xs text-sm leading-6 text-ink/60">Des savoirs utiles, une approche humaine et des outils directement applicables.</p>
-        </div>
-
-        {formationsAffichees.length === 0 ? (
-          <p className="border border-olive-200 bg-white/70 px-6 py-10 text-center text-sm text-ink/60">
-            Aucune formation publiée pour le moment.
+      {/* ───────── Parcours ───────── */}
+      <section id="parcours" className="mx-auto max-w-6xl px-5 py-24 lg:px-8">
+        <div className="max-w-2xl">
+          <h2 className="text-4xl leading-tight text-olive-800 md:text-5xl">De l&apos;inscription au certificat, en quatre étapes</h2>
+          <p className="mt-4 text-base leading-7 text-ink/65">
+            Essenti&apos;Elle vous accompagne du premier clic jusqu&apos;à la remise de votre certificat.
           </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {formationsAffichees.map((f) => (
-              <article key={f.slug} className="group flex flex-col overflow-hidden border border-olive-200/80 bg-white/80 transition-transform duration-300 hover:-translate-y-1">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-olive-100">
-                  {f.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={f.image_url}
-                      alt={f.titre}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-olive-100 to-[#e8dec4] font-serif text-3xl text-olive-700/60">
-                      Essenti&apos;Elle
-                    </div>
-                  )}
-                  <span className="absolute left-4 top-4 z-10 bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-olive-700">
-                    {f.categorie}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col p-6">
-                  <div className="flex items-end justify-between gap-3 border-b border-olive-100 pb-3">
-                    <span className="pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-700">{f.duree}</span>
-                    <div className="border-l-2 border-gold-500 pl-3 text-right">
-                      <span className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-ink/45">Tarif</span>
-                      <span className="mt-1 inline-flex items-baseline gap-1 font-serif font-bold leading-none text-olive-900">
-                        <span className="text-3xl tabular-nums">{f.prix}</span>
-                        <span className="font-sans text-xs font-semibold uppercase text-gold-700">DT</span>
-                      </span>
-                    </div>
-                  </div>
-                  <h3 className="mt-3 text-2xl leading-tight text-olive-800">{f.titre}</h3>
-                  <p className="mt-3 flex-1 text-sm leading-6 text-ink/65">{f.description}</p>
-                  <p className="mt-5 border-t border-olive-100 pt-4 text-xs leading-5 text-ink/55">Public : {f.public}</p>
-                  <div className="mt-5">
-                    <a href={`/formations/${encodeURIComponent(f.slug)}/inscription`} className="inline-flex items-center justify-center bg-olive-700 px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-gold-600">
-                      S&apos;inscrire <span className="ml-2 text-base">→</span>
-                    </a>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-        {formationsAffichees.length > 0 && (
-          <div className="mt-10 flex justify-center">
-            <a
-              href="/formations"
-              className="inline-flex items-center gap-4 border border-olive-700 px-6 py-4 text-xs font-semibold uppercase tracking-[0.16em] text-olive-800 transition-colors hover:bg-olive-700 hover:text-white"
-            >
-              Découvrez nos formations <span aria-hidden="true" className="text-lg leading-none">→</span>
-            </a>
-          </div>
-        )}
+        </div>
+        <ol className="mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
+          {steps.map((s, i) => (
+            <li key={s.t} className="relative border-t border-olive-300 pt-6">
+              <span className="absolute -top-[13px] left-0 flex h-6 w-6 items-center justify-center rounded-full bg-olive-700 text-xs font-semibold text-white">
+                {i + 1}
+              </span>
+              <h3 className="text-xl leading-snug text-olive-800">{s.t}</h3>
+              <p className="mt-2 text-sm leading-6 text-ink/65">{s.d}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* Stage à l'étranger */}
-      <section id="stage-etranger" className="relative overflow-hidden bg-[#fffdf8] px-5 py-20 lg:px-8 lg:py-24">
-        <div className="absolute -right-20 top-10 h-56 w-56 rounded-full border border-gold-600/20" aria-hidden="true" />
-        <div className="relative mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.3fr_1fr] md:items-center">
-          <div className="animate-fade-up">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Pour les professionnelles</p>
-            <h2 className="text-4xl leading-none text-olive-800 md:text-5xl">Possibilité de stage à l&apos;étranger</h2>
-            <p className="mt-5 max-w-xl text-sm leading-7 text-ink/65 md:text-base">
-              Vous exercez déjà dans le bien-être ? Complétez votre parcours par un stage pratique à l&apos;étranger, pour enrichir vos techniques, découvrir d&apos;autres approches et développer votre réseau professionnel.
+      {/* ───────── Formations ───────── */}
+      <section id="formations" className="bg-[#f1eee5] px-5 py-24 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <h2 className="text-4xl leading-tight text-olive-800 md:text-5xl">Nos formations à la une</h2>
+              <p className="mt-4 text-base leading-7 text-ink/65">
+                Des savoirs utiles, une approche humaine et des outils directement applicables.
+              </p>
+            </div>
+            {formationsAffichees.length > 0 && (
+              <a href="/formations" className="text-sm font-semibold text-olive-800 underline decoration-gold-600 decoration-2 underline-offset-8 hover:text-gold-700">
+                Voir tout le catalogue
+              </a>
+            )}
+          </div>
+
+          {formationsAffichees.length === 0 ? (
+            <p className="mt-12 border border-olive-200 bg-white/70 px-6 py-10 text-center text-sm text-ink/60">
+              Aucune formation publiée pour le moment.
             </p>
-            <a
-              href="https://wa.me/21623163109"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex items-center bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-gold-600"
-            >
-              Nous contacter <span className="ml-4 text-lg leading-none">→</span>
+          ) : (
+            <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {formationsAffichees.map((f) => (
+                <article
+                  key={f.slug}
+                  className="group flex flex-col overflow-hidden bg-[#fffdf8] shadow-[0_1px_0_rgba(48,53,43,0.08)] transition-shadow duration-300 hover:shadow-[0_20px_50px_rgba(48,53,43,0.12)]"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-olive-100">
+                    {f.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={f.image_url}
+                        alt={f.titre}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-olive-100 to-[#e8dec4] font-serif text-3xl text-olive-700/60">
+                        Essenti&apos;Elle
+                      </div>
+                    )}
+                    <span className="absolute left-4 top-4 z-10 bg-[#fffdf8]/95 px-3 py-1 text-xs font-semibold text-olive-700">
+                      {f.categorie}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-7">
+                    <p className="text-xs font-medium text-gold-700">{f.duree}</p>
+                    <h3 className="mt-2 text-2xl leading-tight text-olive-800">{f.titre}</h3>
+                    <p className="mt-3 line-clamp-4 flex-1 text-sm leading-7 text-ink/65">{f.description}</p>
+                    <p className="mt-5 text-xs text-ink/50">{f.public}</p>
+                    <div className="mt-5 flex items-center justify-between gap-4 border-t border-olive-100 pt-5">
+                      <p className="font-serif text-olive-900">
+                        <span className="text-3xl font-bold tabular-nums">{f.prix}</span>
+                        <span className="ml-1 font-sans text-xs font-semibold text-gold-700">DT</span>
+                      </p>
+                      <a
+                        href={`/formations/${encodeURIComponent(f.slug)}/inscription`}
+                        className={`inline-flex items-center bg-olive-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-gold-600 ${focus}`}
+                      >
+                        S&apos;inscrire
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ───────── Formules ───────── */}
+      <section id="formules" className="mx-auto max-w-6xl px-5 py-24 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-4xl leading-tight text-olive-800 md:text-5xl">Trois façons d&apos;apprendre avec Essenti&apos;Elle</h2>
+          <p className="mt-4 text-base leading-7 text-ink/65">
+            Du parcours autonome à l&apos;immersion complète sur le terrain, choisissez le niveau d&apos;accompagnement qui correspond à votre projet.
+          </p>
+        </div>
+
+        <div className="mt-14 grid gap-6 lg:grid-cols-3 lg:items-stretch">
+          {/* Formule 1 */}
+          <article className="flex flex-col border border-olive-200 bg-[#fffdf8] p-8">
+            <h3 className="text-4xl text-olive-800">Essentielle</h3>
+            <p className="mt-1 text-sm font-medium text-gold-700">100 % autonome</p>
+            <ul className="mt-8 flex-1 space-y-4 text-sm leading-6 text-ink/70">
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Modules structurés avec supports vidéo et documents</span></li>
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Certificat PDF de réussite Essenti&apos;Elle à l&apos;issue du parcours</span></li>
+            </ul>
+            <a href="#formations" className={`${btnOutline} mt-8 w-full`}>Je commence</a>
+          </article>
+
+          {/* Formule 2 */}
+          <article className="flex flex-col border border-olive-200 bg-[#fffdf8] p-8">
+            <h3 className="text-4xl text-olive-800">Accompagnée</h3>
+            <p className="mt-1 text-sm font-medium text-gold-700">Suivi mensuel</p>
+            <ul className="mt-8 flex-1 space-y-4 text-sm leading-6 text-ink/70">
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Modules structurés avec supports vidéo et documents</span></li>
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Une visioconférence Google Meet par mois avec un formateur pour poser vos questions</span></li>
+              <li className="flex gap-3"><span className="text-gold-600">✓</span><span>Certificat PDF de réussite Essenti&apos;Elle à l&apos;issue du parcours</span></li>
+            </ul>
+            <a href="#formations" className={`${btnOutline} mt-8 w-full`}>Je m&apos;inscris</a>
+          </article>
+
+          {/* Formule 3 */}
+          <article className="relative flex flex-col bg-olive-700 p-8 text-white shadow-[0_30px_60px_rgba(83,96,68,0.28)] lg:-my-4 lg:py-12">
+            <span className="absolute right-0 top-0 bg-gold-600 px-4 py-2 text-xs font-semibold text-white">La plus complète</span>
+            <h3 className="text-4xl text-white">Premium</h3>
+            <p className="mt-1 text-sm font-medium text-[#e6c98f]">Immersion à Djerba</p>
+            <ul className="mt-8 flex-1 space-y-4 text-sm leading-6 text-white/85">
+              <li className="flex gap-3"><span className="text-[#e6c98f]">✓</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
+              <li className="flex gap-3"><span className="text-[#e6c98f]">✓</span><span>Un stage pratique de 5 jours dans notre centre, hébergement inclus</span></li>
+              <li className="flex gap-3"><span className="text-[#e6c98f]">✓</span><span>Encadrement par des professionnels du secteur</span></li>
+              <li className="flex gap-3"><span className="text-[#e6c98f]">✓</span><span>Une activité demi-journée offerte à Djerba par notre centre</span></li>
+              <li className="flex gap-3"><span className="text-[#e6c98f]">✓</span><span>Certificat original et kit offert, remis lors de la fête de clôture</span></li>
+            </ul>
+            <a href="#formations" className={`mt-8 inline-flex w-full items-center justify-center bg-[#e6c98f] px-7 py-3.5 text-sm font-semibold tracking-wide text-olive-800 transition-colors hover:bg-white ${focus}`}>
+              Je réserve ma place
+            </a>
+          </article>
+        </div>
+      </section>
+
+      {/* ───────── Immersion Djerba ───────── */}
+      <section id="immersion" className="bg-[#f1eee5] px-5 py-24 lg:px-8">
+        <div className="mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-2">
+          <HomeImageCarousel images={djerbaImages} label="Djerba, côté immersion" />
+          <div>
+            <h2 className="text-4xl leading-tight text-olive-800 md:text-5xl">Une immersion de 5 jours à Djerba</h2>
+            <p className="mt-5 max-w-lg text-base leading-8 text-ink/65">
+              Mettez en pratique ce que vous avez appris en ligne, aux côtés de professionnels du bien-être, dans notre centre. L&apos;hébergement est inclus et une activité demi-journée sur l&apos;île vous est offerte.
+            </p>
+            <div className="mt-8 flex gap-10">
+              <div className="border-l-2 border-gold-600 pl-5">
+                {/* À vérifier : nombre de sessions par an */}
+                <p className="font-serif text-5xl text-olive-800">4</p>
+                <p className="mt-1 text-sm text-ink/60">sessions ouvertes par an</p>
+              </div>
+              <div className="border-l-2 border-gold-600 pl-5">
+                <p className="font-serif text-5xl text-olive-800">5</p>
+                <p className="mt-1 text-sm text-ink/60">jours de stage intensif</p>
+              </div>
+            </div>
+            <ul className="mt-8 grid gap-x-8 gap-y-3 text-sm font-medium text-olive-800 sm:grid-cols-2">
+              <li className="flex gap-2"><span className="text-gold-600">✓</span>5 jours sur place</li>
+              <li className="flex gap-2"><span className="text-gold-600">✓</span>Hébergement inclus</li>
+              <li className="flex gap-2"><span className="text-gold-600">✓</span>Encadrement professionnel</li>
+              <li className="flex gap-2"><span className="text-gold-600">✓</span>Activité offerte à Djerba</li>
+            </ul>
+            <a href="/calenderstage" className={`${btnPrimary} mt-9`}>
+              Découvrez notre programme <span aria-hidden="true" className="ml-3 text-lg leading-none">→</span>
             </a>
           </div>
-          <ul className="space-y-4 border border-olive-200 bg-[#f1eee5] p-7 text-sm leading-6 text-ink/70">
-            <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Réservé aux professionnelles du bien-être</span></li>
-            <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Stage pratique encadré par des professionnels</span></li>
-            <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Échanges et partage d&apos;expériences à l&apos;international</span></li>
+        </div>
+      </section>
+
+      {/* ───────── Stage à l'étranger ───────── */}
+      <section id="stage-etranger" className="mx-auto max-w-6xl px-5 py-24 lg:px-8">
+        <div className="grid gap-10 border border-olive-200 bg-[#fffdf8] p-8 md:grid-cols-[1.3fr_1fr] md:items-center md:p-12">
+          <div>
+            {/* Avion + drapeau de la France */}
+            <div className="mb-5 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-olive-700 text-white">
+                <PlaneIcon className="h-5 w-5" />
+              </span>
+              <FranceFlag className="h-6 w-9" />
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">Tunis – Paris</span>
+            </div>
+            <p className="text-sm font-semibold text-gold-700">Pour les professionnelles</p>
+            <h2 className="mt-2 text-4xl leading-tight text-olive-800">Possibilité de stage à l&apos;étranger</h2>
+            <p className="mt-4 max-w-xl text-base leading-8 text-ink/65">
+              Vous exercez déjà dans le bien-être ? Complétez votre parcours par un stage pratique à l&apos;étranger pour enrichir vos techniques, découvrir d&apos;autres approches et développer votre réseau professionnel.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href="/Stagefrancepage" className={btnPrimary}>
+                Découvrez notre programme <span aria-hidden="true" className="ml-3 text-lg leading-none">→</span>
+              </a>
+              <a href="https://wa.me/21623163109" target="_blank" rel="noopener noreferrer" className={btnOutline}>
+                Nous contacter sur WhatsApp
+              </a>
+            </div>
+          </div>
+          <ul className="space-y-4 border-l-2 border-gold-600 pl-6 text-sm leading-6 text-ink/70">
+            <li>Réservé aux professionnelles du bien-être</li>
+            <li>Stage pratique encadré par des professionnels</li>
+            <li>Échanges et partage d&apos;expériences à l&apos;international</li>
           </ul>
         </div>
       </section>
-      {/* Formules */}
-      <section id="contact" className="relative overflow-hidden border-y border-olive-200/70 bg-[#f1eee5] px-5 py-20 lg:px-8 lg:py-28">
-        <div className="absolute -right-24 top-16 h-64 w-64 rounded-full border border-gold-600/20" aria-hidden="true" />
-        <div className="absolute -left-32 bottom-0 h-72 w-72 rounded-full border border-olive-300/30" aria-hidden="true" />
-        <div className="relative mx-auto max-w-6xl">
-          <div className="mx-auto max-w-2xl text-center animate-fade-up">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Nos formules</p>
-            <h2 className="text-4xl leading-none text-olive-800 md:text-6xl">Trois façons d&apos;apprendre avec Essenti&apos;Elle</h2>
-            <p className="mt-5 text-sm leading-7 text-ink/65 md:text-base">
-              Du parcours autonome à l&apos;immersion complète sur le terrain, choisissez le niveau d&apos;accompagnement qui correspond à votre projet.
-            </p>
-          </div>
 
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            <article className="animate-fade-up border border-olive-200 bg-[#fffdf8] p-7 shadow-[0_16px_40px_rgba(48,53,43,0.05)] [animation-delay:120ms]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">Formule 1</p>
-              <h3 className="mt-4 text-4xl text-olive-800">Essentielle</h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-olive-600">100% autonome</p>
-              <ul className="mt-7 space-y-4 text-sm leading-6 text-ink/70">
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Modules structurés avec supports vidéo et documents</span></li>
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Certificat PDF de réussite Essenti&apos;Elle à l&apos;issue du parcours</span></li>
-              </ul>
-              <a href="#formations" className="mt-8 inline-flex w-full items-center justify-center border border-olive-700 px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-olive-700 transition-colors hover:bg-olive-700 hover:text-white">Je commence <span className="ml-3 text-base">→</span></a>
-            </article>
-
-            <article className="animate-fade-up border border-olive-200 bg-[#fffdf8] p-7 shadow-[0_16px_40px_rgba(48,53,43,0.05)] [animation-delay:240ms]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">Formule 2</p>
-              <h3 className="mt-4 text-4xl text-olive-800">Accompagnée</h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-olive-600">Suivi mensuel</p>
-              <ul className="mt-7 space-y-4 text-sm leading-6 text-ink/70">
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Modules structurés avec supports vidéo et documents</span></li>
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Une visioconférence Google Meet par mois avec un formateur pour poser vos questions</span></li>
-                <li className="flex gap-3"><span className="text-gold-600">✦</span><span>Certificat PDF de réussite Essenti&apos;Elle à l&apos;issue du parcours</span></li>
-              </ul>
-              <a href="#formations" className="mt-8 inline-flex w-full items-center justify-center border border-olive-700 px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-olive-700 transition-colors hover:bg-olive-700 hover:text-white">Je m&apos;inscris <span className="ml-3 text-base">→</span></a>
-            </article>
-
-            <article className="relative animate-fade-up overflow-hidden border border-olive-700 bg-olive-700 p-7 text-white shadow-[0_20px_45px_rgba(83,96,68,0.2)] [animation-delay:360ms]">
-              <span className="absolute right-0 top-0 bg-gold-600 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white">La plus complète</span>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e6c98f]">Formule 3</p>
-              <h3 className="mt-4 text-4xl text-white">Premium</h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#e6c98f]">Immersion à Djerba</p>
-              <ul className="mt-7 space-y-4 text-sm leading-6 text-white/80">
-                <li className="flex gap-3"><span className="text-[#e6c98f]">✦</span><span>Cours en ligne accessibles 24h/24, à votre propre rythme</span></li>
-                <li className="flex gap-3"><span className="text-[#e6c98f]">✦</span><span>Un stage pratique de 5 jours dans notre centre, hébergement inclus</span></li>
-                <li className="flex gap-3"><span className="text-[#e6c98f]">✦</span><span>Encadrement par des professionnels du secteur</span></li>
-                <li className="flex gap-3"><span className="text-[#e6c98f]">✦</span><span>Une activité demi-journée offerte à Djerba par notre centre</span></li>
-                <li className="flex gap-3"><span className="text-[#e6c98f]">✦</span><span>Certificat original et kit offert, remis lors de la fête de clôture</span></li>
-              </ul>
-              <a href="#formations" className="mt-8 inline-flex w-full items-center justify-center bg-[#e6c98f] px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-olive-800 transition-colors hover:bg-white">Je réserve ma place <span className="ml-3 text-base">→</span></a>
-            </article>
-          </div>
-
-          <div className="mt-16 grid items-center gap-10 border-t border-olive-200 pt-10 md:grid-cols-[1fr_1fr]">
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">L&apos;expérience Premium</p>
-              <h3 className="text-3xl text-olive-800 md:text-4xl">Une immersion complète à Djerba</h3>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-ink/65">Cinq jours pour mettre en pratique ce que vous avez appris en ligne, aux côtés de professionnels du bien-être, dans notre centre avec hébergement inclus. Une activité demi-journée sur l&apos;île vous est offerte pour prolonger l&apos;expérience.</p>
-              <div className="mt-8 flex gap-8">
-                <div className="border-l border-olive-200 pl-5">
-                  <p className="text-4xl text-olive-800">4×</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">sessions ouvertes par an</p>
-                </div>
-                <div className="border-l border-olive-200 pl-5">
-                  <p className="text-4xl text-olive-800">5</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.16em] text-ink/60">jours de stage intensif</p>
-                </div>
-              </div>
-            </div>
-            <HomeImageCarousel images={djerbaImages} label="Djerba, côté immersion" />
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs font-semibold uppercase tracking-[0.14em] text-olive-700">
-            <span>5 jours sur place</span><span>Hébergement inclus</span><span>Encadrement professionnel</span><span>Activité offerte à Djerba</span>
+      {/* ───────── Appel final ───────── */}
+      <section className="bg-olive-800 px-5 py-20 text-center lg:px-8">
+        <div className="mx-auto max-w-2xl">
+          <h2 className="text-4xl leading-tight text-white md:text-5xl">Commencez votre formation dès aujourd&apos;hui</h2>
+          <p className="mt-4 text-base leading-7 text-white/75">
+            Créez votre compte gratuitement, choisissez votre formation et avancez à votre rythme.
+          </p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <a href="/register" className={`inline-flex items-center justify-center bg-[#e6c98f] px-7 py-3.5 text-sm font-semibold tracking-wide text-olive-800 transition-colors hover:bg-white ${focus}`}>
+              Créer mon compte
+            </a>
+            <a href="#formations" className={`inline-flex items-center justify-center border border-white/40 px-7 py-3.5 text-sm font-semibold tracking-wide text-white transition-colors hover:bg-white hover:text-olive-800 ${focus}`}>
+              Voir les formations
+            </a>
           </div>
         </div>
       </section>
 
-
-      <footer>
-        <div className="wrap">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <div className="brand" style={{ marginBottom: "14px" }}>
-                <span className="brand-name serif">Essenti&apos;Elle</span>
-                <span className="brand-tag script"> Formation   Bien-être</span>
-              </div>
-              <p style={{ maxWidth: "280px" }}>
-                Centre de formation professionnelle 100% féminin — bien-être et
-                développement personnel.
-              </p>
-            </div>
-            <div>
-              <h5>Contact</h5>
-              <a href="https://wa.me/21623163109">WhatsApp Tunisie</a>
-              <a href="https://www.tiktok.com/@essentielle.formation.tn" target="_blank" rel="noopener noreferrer">TikTok</a>
-              <a href="https://www.instagram.com/essentielle_formation_bienetre/" target="_blank" rel="noopener noreferrer">Instagram</a>
-              <a href="https://www.facebook.com/profile.php?id=61593057701789" target="_blank" rel="noopener noreferrer">Facebook</a>
-              <a href="mailto:contact@essentielle-bienetre.com">contact@essentielle-bienetre.com</a>
-            </div>
-            <div>
-              <h5>Informations</h5>
-              <a href="/mentions-legales">Mentions légales</a>
-              <a href="/cgv">CGV</a>
-              <a href="/formations">Catalogue des formations</a>
-            </div>
+      {/* ───────── Footer ───────── */}
+      <footer className="bg-olive-900 px-5 py-16 text-white/75 lg:px-8">
+        <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <p className="font-serif text-3xl text-white">
+              Essenti<span className="text-[#e6c98f]">&apos;</span>Elle
+            </p>
+            <p className="mt-4 max-w-xs text-sm leading-7">
+              Centre de formation professionnelle 100 % féminin, spécialisé en bien-être et développement personnel.
+            </p>
           </div>
-          <div className="footer-bottom">
-            <span>© 2026 Essenti&apos;Elle. Tous droits réservés.</span>
-            <span>Design maquette — aperçu de travail</span>
+          <div className="flex flex-col gap-3 text-sm">
+            <h2 className="mb-1 font-serif text-xl text-[#e6c98f]">Contact</h2>
+            <a href="https://wa.me/21623163109" className="hover:text-white">WhatsApp Tunisie</a>
+            <a href="https://www.instagram.com/essentielle_formation_bienetre/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=61593057701789" target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
+            <a href="https://www.tiktok.com/@essentielle.formation.tn" target="_blank" rel="noopener noreferrer" className="hover:text-white">TikTok</a>
+             <a href="https://www.linkedin.com/in/linda-chaibi-17474a443/" className="hover:text-white">LinkedIn</a>
+            <a href="mailto:contact@essentielle-bienetre.com" className="hover:text-white">contact@essentielle-bienetre.com</a>
+           
           </div>
+          <div className="flex flex-col gap-3 text-sm">
+            <h2 className="mb-1 font-serif text-xl text-[#e6c98f]">Informations</h2>
+            <a href="/formations" className="hover:text-white">Catalogue des formations</a>
+            <a href="/mentions-legales" className="hover:text-white">Mentions légales</a>
+            <a href="/cgv" className="hover:text-white">CGV</a>
+          </div>
+        </div>
+        <div className="mx-auto mt-12 max-w-6xl border-t border-white/15 pt-6 text-xs text-white/50">
+          © 2026 Essenti&apos;Elle. Tous droits réservés.
         </div>
       </footer>
     </main>

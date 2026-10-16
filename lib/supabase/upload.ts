@@ -1,6 +1,3 @@
-import { createClient } from "./client";
-
-const BUCKET = "formation-assets";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
@@ -25,24 +22,33 @@ export async function uploadFormationAsset(file: File, folder: string): Promise<
     throw new Error("Le fichier dépasse la limite de 50 Mo.");
   }
 
-  const supabase = createClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) {
-    throw new Error("Votre session a expiré. Reconnectez-vous.");
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      fileName: file.name,
+      contentType: file.type,
+      size: file.size,
+      folder,
+    }),
+  });
+
+  if (!res.ok) {
+    const { error } = await res.json().catch(() => ({ error: "" }));
+    throw new Error(error || "Envoi impossible.");
   }
 
-  const safeName = file.name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9._-]+/g, "-");
-  const path = `${user.id}/${folder}/${crypto.randomUUID()}-${safeName}`;
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
+  const { uploadUrl, publicUrl } = await res.json();
 
-  if (uploadError) {
-    throw new Error("Envoi impossible. Vérifiez la migration Storage et la taille du fichier.");
+  const put = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+
+  if (!put.ok) {
+    throw new Error("Envoi impossible vers le stockage. Vérifiez votre connexion.");
   }
 
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return publicUrl;
 }

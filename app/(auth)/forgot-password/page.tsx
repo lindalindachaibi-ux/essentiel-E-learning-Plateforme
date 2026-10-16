@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       )}
       <p className="text-xs text-center text-ink/60 mt-6">
         <Link href="/login" className="text-gold-600 hover:underline">
-          Retour à la connexion
+          Retour à la connexion svp 
         </Link>
       </p>
     </AuthCard>
