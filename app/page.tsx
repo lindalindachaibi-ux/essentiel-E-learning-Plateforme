@@ -42,6 +42,24 @@ const djerbaImages: CarouselImage[] = [
     creditUrl: "clinique-echifa.webp",
     credit: "Clinique ECHIFA" 
   },
+  {
+   src: "Locationscoot.webp?auto=format&fit=crop&w=1200&q=80",
+    alt: "Location de scooters à Djerba",
+    creditUrl: "Locationscoot.webp",
+    credit: "Location de scooters à Djerba" 
+  },
+   {
+   src: "Locationscoot.webp?auto=format&fit=crop&w=1200&q=80",
+    alt: "Location de scooters à Djerba",
+    creditUrl: "Locationscoot.webp",
+    credit: "Location de scooters à Djerba" 
+  },
+   {
+   src: "tunisie.jpeg?auto=format&fit=crop&w=1200&q=80",
+    alt: "Tunisie , ile de rêve ",
+    creditUrl: "Locationscoot.webp",
+  
+  },
 ];
 
 const focus =
