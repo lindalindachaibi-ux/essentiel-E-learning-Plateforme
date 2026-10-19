@@ -42,24 +42,25 @@ const djerbaImages: CarouselImage[] = [
     creditUrl: "clinique-echifa.webp",
     credit: "Clinique ECHIFA" 
   },
+   {
+    src: "/logos/Locationscoot.webp",
+    alt: "Location de scooters à Djerba",
+    creditUrl: "/logos/Locationscoot.webp",
+    credit: "Location de scooters à Djerba"
+  },
+   {
+    src: "/logos/oasis-bien-etre.webp",
+    alt: "Oasis du Bien-être",
+    creditUrl: "/logos/oasis-bien-etre.webp",
+    credit: "Oasis du Bien-être"
+  },
   {
-   src: "Locationscoot.webp?auto=format&fit=crop&w=1200&q=80",
-    alt: "Location de scooters à Djerba",
-    creditUrl: "Locationscoot.webp",
-    credit: "Location de scooters à Djerba" 
+    src: "/tunisie.jpeg",
+    alt: "Tunisie ",
+    creditUrl: "/tunisie.jpeg",
+    credit: "Tunisie pour s'amuser"
   },
-   {
-   src: "Locationscoot.webp?auto=format&fit=crop&w=1200&q=80",
-    alt: "Location de scooters à Djerba",
-    creditUrl: "Locationscoot.webp",
-    credit: "Location de scooters à Djerba" 
-  },
-   {
-   src: "tunisie.jpeg?auto=format&fit=crop&w=1200&q=80",
-    alt: "Tunisie , ile de rêve ",
-    creditUrl: "Locationscoot.webp",
   
-  },
 ];
 
 const focus =
@@ -449,7 +450,36 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+{/* COLLABORATIONS */}
+<section className="collab">
+  <div className="wrap">
+    <div className="section-head reveal">
+      <span className="label">Ils nous font confiance</span>
+      <h2>Nos collaborations</h2>
+    </div>
+  </div>
 
+  <div className="marquee">
+    <div className="marquee-track">
+      {[...Array(2)].map((_, i) => (
+        <div className="marquee-group" key={i} aria-hidden={i === 1}>
+          {[
+            { src: "/logos/Locationscoot.webp", alt: "LocaScoot Djerba", caption: "Location de scooters à Djerba" },
+             { src: "/logos/Essenti'elle_logo.jpg", alt: "Essenti'Elle Formation Bien-être France", caption: "Essenti'Elle Formation Bien-être  · France" },
+            { src: "/logos/Écusson_protection_civile,_Tunisie.svg.webp", alt: "Écusson protection civile", caption: "Protection civile Tunisie" },
+            { src: "/logos/oasis-bien-etre.webp", alt: "Oasis du Bien-être", caption: "Oasis du Bien-être" },
+          ].map((l) => (
+            <div className="marquee-item" key={l.alt}>
+  {/* eslint-disable-next-line @next/next/no-img-element */}
+  <img src={l.src} alt={i === 0 ? l.alt : ""} />
+  {l.caption && <span className="marquee-caption">{l.caption}</span>}
+</div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
       {/* ───────── Footer ───────── */}
       <footer className="bg-olive-900 px-5 py-16 text-white/75 lg:px-8">
         <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
