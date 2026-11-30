@@ -493,12 +493,12 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-col gap-3 text-sm">
             <h2 className="mb-1 font-serif text-xl text-[#e6c98f]">Contact</h2>
-            <a href="https://wa.me/21623163109" className="hover:text-white">WhatsApp Tunisie</a>
-            <a href="https://www.instagram.com/essentielle_formation_bienetre/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
-            <a href="https://www.facebook.com/profile.php?id=61593057701789" target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
+            <a href="https://wa.me/20146674" className="hover:text-white">WhatsApp Tunisie</a>
+            <a href="https://www.instagram.com/essentielle_formation_tunisie" target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=61596536648258" target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
             <a href="https://www.tiktok.com/@essentielle.formation.tn" target="_blank" rel="noopener noreferrer" className="hover:text-white">TikTok</a>
              <a href="https://www.linkedin.com/in/linda-chaibi-17474a443/" className="hover:text-white">LinkedIn</a>
-            <a href="mailto:contact@essentielle-bienetre.com" className="hover:text-white">contact@essentielle-bienetre.com</a>
+            <a href="mailto:Essentielleformationtunisie@gmail.com" className="hover:text-white">Essentielleformationtunisie@gmail.com</a>
            
           </div>
           <div className="flex flex-col gap-3 text-sm">
