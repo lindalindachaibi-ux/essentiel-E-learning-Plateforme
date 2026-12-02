@@ -58,10 +58,11 @@ type QuizProps = {
   exerciseChoiceData?: unknown[];
 };
 
+// CHANGÉ : correctOptionIds est optionnel (le serveur ne l'envoie qu'en cas de réussite)
 type QuestionReview = {
   questionId: string;
   correct: boolean;
-  correctOptionIds: string[];
+  correctOptionIds?: string[];
 };
 
 type QuizResult = {
@@ -235,8 +236,9 @@ export default function Quiz({
           <fieldset key={question.id}>
             {(() => {
               const review = result?.details.find((item) => item.questionId === question.id);
+              // CHANGÉ : ?. sur correctOptionIds (absent quand le quiz est raté)
               const correctOptions = question.quiz_options
-                .filter((option) => review?.correctOptionIds.includes(option.id))
+                .filter((option) => review?.correctOptionIds?.includes(option.id))
                 .map((option) => option.libelle);
               return (
                 <>
@@ -244,27 +246,44 @@ export default function Quiz({
               {index + 1}. {question.question}
             </legend>
             <div className="mt-3 grid gap-2">
-              {question.quiz_options.map((option) => (
-                <label key={option.id} className={`flex cursor-pointer items-center gap-3 border px-3 py-2 text-sm transition-colors ${review?.correctOptionIds.includes(option.id) ? "border-olive-500 bg-olive-50 text-olive-900" : review && (Array.isArray(answers[question.id]) ? answers[question.id].includes(option.id) : answers[question.id] === option.id) ? "border-red-300 bg-red-50 text-red-800" : "border-olive-100 bg-white/70 text-ink/70 hover:border-gold-500"}`}>
-                  <input
-                    type={question.type === "multiple" ? "checkbox" : "radio"}
-                    name={question.id}
-                    value={option.id}
-                    checked={Array.isArray(answers[question.id])
-                      ? answers[question.id].includes(option.id)
-                      : answers[question.id] === option.id}
-                    onChange={() => toggleAnswer(question, option.id)}
-                    className="accent-[#536044]"
-                  />
-                  {option.libelle}
-                </label>
-              ))}
+              {/* CHANGÉ : le style se base sur review.correct quand les bonnes réponses ne sont pas envoyées */}
+              {question.quiz_options.map((option) => {
+                const isSelected = Array.isArray(answers[question.id])
+                  ? (answers[question.id] as string[]).includes(option.id)
+                  : answers[question.id] === option.id;
+                const isCorrectOption = review?.correctOptionIds?.includes(option.id) ?? false;
+
+                const style = isCorrectOption
+                  ? "border-olive-500 bg-olive-50 text-olive-900"
+                  : review && isSelected
+                    ? review.correct
+                      ? "border-olive-500 bg-olive-50 text-olive-900"
+                      : "border-red-300 bg-red-50 text-red-800"
+                    : "border-olive-100 bg-white/70 text-ink/70 hover:border-gold-500";
+
+                return (
+                  <label key={option.id} className={`flex cursor-pointer items-center gap-3 border px-3 py-2 text-sm transition-colors ${style}`}>
+                    <input
+                      type={question.type === "multiple" ? "checkbox" : "radio"}
+                      name={question.id}
+                      value={option.id}
+                      checked={isSelected}
+                      onChange={() => toggleAnswer(question, option.id)}
+                      className="accent-[#536044]"
+                    />
+                    {option.libelle}
+                  </label>
+                );
+              })}
             </div>
             {review && (
               <p className={`mt-3 text-sm ${review.correct ? "text-olive-800" : "text-red-700"}`}>
+                {/* CHANGÉ : on n'affiche la bonne réponse que si le serveur l'a envoyée */}
                 {review.correct
                   ? "Bonne réponse."
-                  : `Réponse incorrecte. Bonne réponse : ${correctOptions.join(" ; ") || "aucune réponse définie"}.`}
+                  : correctOptions.length > 0
+                    ? `Réponse incorrecte. Bonne réponse : ${correctOptions.join(" ; ")}.`
+                    : "Réponse incorrecte."}
               </p>
             )}
                 </>
