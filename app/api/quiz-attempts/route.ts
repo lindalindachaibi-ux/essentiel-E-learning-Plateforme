@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
+import { sendCertificateByEmail } from "../../../lib/certificates/email";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -26,11 +27,45 @@ export async function POST(request: Request) {
     p_quiz_id: quizId,
     p_reponses: answers,
   });
+
+  // ▼ BLOC MODIFIÉ : messages d'erreur clairs, dont "trop de tentatives"
   if (error || !result) {
-    return NextResponse.json(
-      { error: error?.message.includes("Every question") ? "Répondez à toutes les questions." : "Impossible de corriger ce quiz." },
-      { status: error?.message.includes("access denied") ? 403 : 400 }
-    );
+    const msg = error?.message ?? "";
+    let message = "Impossible de corriger ce quiz.";
+    let status = 400;
+
+    if (msg.includes("Every question")) {
+      message = "Répondez à toutes les questions.";
+    } else if (msg.includes("Too many attempts")) {
+      message = "Trop de tentatives. Réessayez dans une heure.";
+      status = 429;
+    } else if (msg.includes("access denied")) {
+      status = 403;
+    }
+
+    return NextResponse.json({ error: message }, { status });
+  }
+  // ▲ FIN DU BLOC MODIFIÉ
+
+  if (typeof result.score === "number" && result.score === 100) {
+    const { data: quiz } = await supabase
+      .from("module_quizzes")
+      .select("formation_modules(cours(formation_id))")
+      .eq("id", quizId)
+      .maybeSingle();
+
+    const formationRelation = quiz?.formation_modules as
+      | { cours: { formation_id: string }[] | null }[]
+      | null;
+    const formationId = formationRelation?.[0]?.cours?.[0]?.formation_id;
+
+    if (formationId) {
+      try {
+        await sendCertificateByEmail(supabase, user, formationId);
+      } catch (emailError) {
+        console.error("[certificate-email] Envoi impossible:", emailError);
+      }
+    }
   }
 
   return NextResponse.json(result);
