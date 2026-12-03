@@ -57,7 +57,47 @@ function toDraft(formation: Formation): Draft {
   };
 }
 
-export default function FormationsManager({ formations }: { formations: Formation[] }) {
+function PlusIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path d="m12.8 4.2 3 3M4 16l3.2-.7L16 6.5 13.5 4 4.7 12.8 4 16Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path d="M4.5 6h11m-9.5 0 .6 10h7.8L15 6M8 6V4h4v2m-3 3v4m2-4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BookIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path d="M3.5 4.5h5a2 2 0 0 1 2 2v9a2 2 0 0 0-2-2h-5v-9Zm13 0h-5a2 2 0 0 0-2 2v9a2 2 0 0 1 2-2h5v-9Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export default function FormationsManager({
+  formations,
+  title = "Mes formations",
+  eyebrow = "Catalogue propriétaire",
+}: {
+  formations: Formation[];
+  title?: string;
+  eyebrow?: string;
+}) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -176,27 +216,33 @@ export default function FormationsManager({ formations }: { formations: Formatio
 
   const inputClass = "mt-1 w-full border border-olive-200 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-500";
   const labelClass = "block text-xs font-semibold uppercase tracking-[0.12em] text-olive-700";
+  const publishedCount = formations.filter((formation) => formation.is_published).length;
 
   return (
     <section className="mt-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-olive-200 pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-t-2xl border border-olive-200 bg-white/80 px-5 py-5 sm:px-7">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Catalogue propriétaire</p>
-          <h2 className="mt-2 text-3xl text-olive-800">Mes formations</h2>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-600">{eyebrow}</p>
+          <h2 className="mt-1 text-3xl text-olive-800">{title}</h2>
+          <p className="mt-1 text-xs text-ink/55">
+            {formations.length} formation{formations.length === 1 ? "" : "s"} · {publishedCount} publiée{publishedCount === 1 ? "" : "s"}
+          </p>
         </div>
         <button
           type="button"
           onClick={openNewFormation}
-          className="bg-olive-700 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-gold-600"
+          className="inline-flex items-center gap-2 rounded-lg bg-olive-700 px-4 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-white shadow-sm transition hover:bg-olive-800 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-600"
         >
-          + Créer une formation
+          <PlusIcon />
+          Créer une formation
         </button>
       </div>
 
-      {error && <p role="alert" className="mt-4 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="rounded-b-2xl border-x border-b border-olive-200 bg-olive-50/40 p-4 sm:p-6">
+      {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {editorOpen && (
-        <form onSubmit={saveFormation} className="mt-6 border border-olive-300 bg-white/80 p-5 md:p-7">
+        <form onSubmit={saveFormation} className="mb-6 rounded-xl border border-olive-200 bg-white p-5 shadow-sm md:p-7">
           <div className="flex items-start justify-between gap-4 border-b border-olive-100 pb-4">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Édition du catalogue</p>
@@ -267,31 +313,99 @@ export default function FormationsManager({ formations }: { formations: Formatio
       )}
 
       {formations.length === 0 ? (
-        <p className="mt-6 border border-olive-200 bg-white/60 px-5 py-8 text-sm text-ink/60">Aucune formation pour le moment. Créez votre première formation.</p>
+        <div className="rounded-xl border border-dashed border-olive-300 bg-white/75 px-5 py-12 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-olive-100 text-olive-700">
+            <PlusIcon />
+          </span>
+          <h3 className="mt-4 text-xl text-olive-800">Votre catalogue commence ici</h3>
+          <p className="mt-1 text-sm text-ink/55">Créez une formation pour commencer à partager votre contenu.</p>
+        </div>
       ) : (
-        <div className="mt-5 divide-y divide-olive-200 border-y border-olive-200">
+        <div className="grid gap-4 md:grid-cols-2">
           {formations.map((formation) => (
-            <article key={formation.id} className="flex flex-col justify-between gap-5 py-5 md:flex-row md:items-center">
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-xl text-olive-800">{formation.titre}</h3>
-                  <span className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${formation.is_published ? "text-olive-700" : "text-ink/45"}`}>
-                    {formation.is_published ? "Publiée" : "Brouillon"}
-                  </span>
+            <article key={formation.id} className="flex min-h-full flex-col rounded-xl border border-olive-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  {formation.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={formation.image_url}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-olive-100 to-beige-100 text-olive-700">
+                      <BookIcon />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h3 className="truncate text-xl text-olive-800">{formation.titre}</h3>
+                    <p className="mt-1 truncate text-xs text-ink/50">/{formation.slug}</p>
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-ink/55">/{formation.slug} · {formation.prix} DT · {formation.mode === "hybride" ? "Hybride" : "En ligne"}</p>
-                {formation.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">{formation.description}</p>}
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${formation.is_published ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200" : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"}`}>
+                  <span aria-hidden="true" className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${formation.is_published ? "bg-emerald-500" : "bg-amber-500"}`} />
+                  {formation.is_published ? "Publiée" : "Brouillon"}
+                </span>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Link href={`/admin/formations/${formation.id}`} className="bg-olive-700 px-3 py-2 text-xs font-semibold text-white hover:bg-gold-600">Gérer le contenu</Link>
-                <button type="button" disabled={busy} onClick={() => openEditFormation(formation)} className="border border-olive-300 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50 disabled:opacity-50">Modifier</button>
-                <button type="button" disabled={busy} onClick={() => togglePublished(formation)} className="border border-olive-300 px-3 py-2 text-xs font-semibold text-olive-700 hover:bg-olive-50 disabled:opacity-50">{formation.is_published ? "Dépublier" : "Publier"}</button>
-                <button type="button" disabled={busy} onClick={() => deleteFormation(formation)} className="border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Supprimer</button>
+
+              {formation.description ? (
+                <p className="mt-4 line-clamp-2 min-h-10 text-sm leading-5 text-ink/65">{formation.description}</p>
+              ) : (
+                <p className="mt-4 min-h-10 text-sm text-ink/40">Aucune description</p>
+              )}
+
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-olive-100 pt-3 text-xs text-ink/55">
+                <span className="font-semibold text-olive-800">{formation.prix} DT</span>
+                <span>{formation.mode === "hybride" ? "Hybride" : "En ligne"}</span>
+                <span>Réussite quiz : {formation.score_passage}%</span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/formations/${formation.id}`}
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-olive-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-olive-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive-700"
+                >
+                  <BookIcon />
+                  Gérer le contenu
+                </Link>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openEditFormation(formation)}
+                  aria-label={`Modifier ${formation.titre}`}
+                  title="Modifier"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-olive-200 bg-white text-olive-700 transition hover:border-olive-400 hover:bg-olive-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive-700"
+                >
+                  <PencilIcon />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => togglePublished(formation)}
+                  aria-label={`${formation.is_published ? "Dépublier" : "Publier"} ${formation.titre}`}
+                  title={formation.is_published ? "Dépublier" : "Publier"}
+                  className="rounded-lg border border-olive-200 px-3 py-2 text-xs font-semibold text-olive-700 transition hover:bg-olive-50 disabled:opacity-50"
+                >
+                  {formation.is_published ? "Dépublier" : "Publier"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => deleteFormation(formation)}
+                  aria-label={`Supprimer ${formation.titre}`}
+                  title="Supprimer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                >
+                  <TrashIcon />
+                </button>
               </div>
             </article>
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }
