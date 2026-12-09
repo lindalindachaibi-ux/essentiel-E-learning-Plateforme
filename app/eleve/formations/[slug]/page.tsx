@@ -5,6 +5,7 @@ import CourseContentViewer from "./CourseContentViewer";
 import Quiz from "./Quiz";
 import LessonProgressButton from "./LessonProgressButton";
 import LessonContent from "../../../../components/LessonContent";
+import { signMedia, signMediaUrl } from "../../../../lib/media/sign";
 
 type QuizOption = {
   id: string;
@@ -119,6 +120,7 @@ export default async function EleveFormationPage({
     .maybeSingle();
 
   if (!formation) notFound();
+  formation.image_url = await signMediaUrl(formation.image_url);
 
   const { data: inscription } = await supabase
     .from("inscriptions")
@@ -166,7 +168,17 @@ export default async function EleveFormationPage({
     console.error("Erreur de chargement des quiz élève:", courseError.message, courseError.code);
   }
 
-  const modules = (modulesData ?? []) as unknown as Module[];
+  const modules = await Promise.all(
+    ((modulesData ?? []) as unknown as Module[]).map(async (m) => ({
+      ...(await signMedia(m)),
+      chapitres: await Promise.all(
+        (m.chapitres ?? []).map(async (c) => ({
+          ...(await signMedia(c)),
+          lecons: await Promise.all((c.lecons ?? []).map((l) => signMedia(l))),
+        }))
+      ),
+    }))
+  );
   const completedLessonIds = new Set((lessonProgress ?? []).map((item) => item.lecon_id));
   const orderedModules = [...modules].sort((a, b) => a.position - b.position);
   const lessonNavigation = orderedModules.flatMap((module) =>
@@ -194,7 +206,7 @@ export default async function EleveFormationPage({
       .in("id", quizIds);
     for (const exercise of exerciseData ?? []) {
       exerciseByQuizId.set(exercise.id, {
-        exercice_image_url: exercise.exercice_image_url,
+        exercice_image_url: await signMediaUrl(exercise.exercice_image_url),
         exercice_champs: (exercise.exercice_champs ?? []) as DiagramField[],
         exercice_type: exercise.exercice_type ?? "schema",
         exercice_consigne: exercise.exercice_consigne ?? "",

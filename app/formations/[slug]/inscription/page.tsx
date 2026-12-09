@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/client";
 
+const N8N_WEBHOOK_URL =
+  "https://nawres1-n8n.hf.space/webhook/inscription-en-ligne-plateforme";
+
 type Formation = {
   id: string;
   titre: string;
@@ -31,7 +34,7 @@ export default function FormationInscriptionPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  // Le slug peut arriver encodé (Ost%C3%A9opathie) : on le décode toujours
+  // Le slug peut arriver encodé (R%C3%A9flexologie) : on le décode toujours
   const rawSlug = params.slug;
   let slug = rawSlug;
   try {
@@ -51,8 +54,11 @@ export default function FormationInscriptionPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const selectedSupplement = FORMULES.find((formula) => formula.value === selectedFormula)?.supplement ?? 0;
-  const selectedPrice = formation?.prix == null ? null : Number(formation.prix) + selectedSupplement;
+
+  const selectedSupplement =
+    FORMULES.find((formula) => formula.value === selectedFormula)?.supplement ?? 0;
+  const selectedPrice =
+    formation?.prix == null ? null : Number(formation.prix) + selectedSupplement;
 
   useEffect(() => {
     async function load() {
@@ -79,8 +85,6 @@ export default function FormationInscriptionPage() {
       });
 
       // On cherche avec le slug décodé ET le slug brut
-      // Le filtre is_published est retiré pour tester : à remettre une fois
-      // que la colonne existe et que les formations sont publiées.
       const { data, error: formationError } = await supabase
         .from("formations")
         .select("id, titre, description, prix")
@@ -88,14 +92,10 @@ export default function FormationInscriptionPage() {
         .limit(1)
         .maybeSingle();
 
-      console.log("[inscription]", { rawSlug, slug, data, formationError });
-
       if (formationError) {
         setError(`Erreur de chargement : ${formationError.message}`);
       } else if (!data) {
-        setError(
-          "Cette formation n'est pas encore disponible dans le catalogue."
-        );
+        setError("Cette formation n'est pas encore disponible dans le catalogue.");
       } else {
         setFormation(data);
       }
@@ -137,34 +137,62 @@ export default function FormationInscriptionPage() {
       .eq("id", user.id);
 
     if (profileError) {
-      console.error(profileError);
+      console.warn("[profil]", JSON.stringify(profileError, null, 2));
       setSubmitting(false);
       setError("Vos coordonnées n'ont pas pu être enregistrées.");
       return;
     }
 
-    const { error: inscriptionError } = await supabase.rpc("create_inscription_with_formula", {
-      p_formation_id: formation.id,
-      p_formule_choisie: selectedFormula,
-    });
+    const { error: inscriptionError } = await supabase.rpc(
+      "create_inscription_with_formula",
+      {
+        p_formation_id: formation.id,
+        p_formule_choisie: selectedFormula,
+      }
+    );
 
     if (inscriptionError) {
-      console.error(inscriptionError);
+      // JSON.stringify pour voir code, message et details dans la console
+      console.warn("[rpc]", JSON.stringify(inscriptionError, null, 2));
       setSubmitting(false);
       setError(
         inscriptionError.code === "23505"
           ? "Vous êtes déjà inscrite à cette formation."
-          : "Votre inscription n'a pas pu être enregistrée. Réessayez."
+          : `Votre inscription n'a pas pu être enregistrée : ${inscriptionError.message}`
       );
       return;
     }
 
-    router.push(`/eleve/formations/${encodeURIComponent(slug)}/paiement`);
-    router.refresh();
+    // Envoi vers n8n (emails élève + admin), sans bloquer la redirection.
+    // L'inscription existe déjà en base : n8n ne fait qu'envoyer les emails.
+    fetch(N8N_WEBHOOK_URL, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eleve_id: user.id,
+        formation_id: formation.id,
+        formation_titre: formation.titre,
+        prenom: coordonnees.prenom.trim(),
+        nom: coordonnees.nom.trim(),
+        email: coordonnees.email,
+        telephone: coordonnees.telephone.trim(),
+        formule_choisie: selectedFormula,
+        prix_choisi: selectedPrice,
+        statut_paiement: "en_attente",
+      }),
+    }).catch((e) => console.warn("[n8n]", e));
+
+   router.push(`/eleve/formations/${encodeURIComponent(slug)}/paiement`);
+router.refresh();
   }
 
   if (loading) {
-    return <main className="min-h-screen bg-beige-100 p-8 text-sm text-ink/60">Chargement...</main>;
+    return (
+      <main className="min-h-screen bg-beige-100 p-8 text-sm text-ink/60">
+        Chargement...
+      </main>
+    );
   }
 
   return (
@@ -199,7 +227,9 @@ export default function FormationInscriptionPage() {
                 <input
                   required
                   value={coordonnees.prenom}
-                  onChange={(event) => setCoordonnees({ ...coordonnees, prenom: event.target.value })}
+                  onChange={(event) =>
+                    setCoordonnees({ ...coordonnees, prenom: event.target.value })
+                  }
                   className="mt-2 w-full rounded-md border border-olive-200 px-3 py-3 text-sm font-normal normal-case tracking-normal focus:outline-none focus:ring-1 focus:ring-gold-500"
                 />
               </label>
@@ -208,11 +238,14 @@ export default function FormationInscriptionPage() {
                 <input
                   required
                   value={coordonnees.nom}
-                  onChange={(event) => setCoordonnees({ ...coordonnees, nom: event.target.value })}
+                  onChange={(event) =>
+                    setCoordonnees({ ...coordonnees, nom: event.target.value })
+                  }
                   className="mt-2 w-full rounded-md border border-olive-200 px-3 py-3 text-sm font-normal normal-case tracking-normal focus:outline-none focus:ring-1 focus:ring-gold-500"
                 />
               </label>
             </div>
+
             <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">
               Email
               <input
@@ -223,29 +256,38 @@ export default function FormationInscriptionPage() {
                 className="mt-2 w-full rounded-md border border-olive-200 bg-beige-50 px-3 py-3 text-sm font-normal normal-case tracking-normal text-ink/60"
               />
             </label>
+
             <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">
               Téléphone
               <input
                 required
                 type="tel"
                 value={coordonnees.telephone}
-                onChange={(event) => setCoordonnees({ ...coordonnees, telephone: event.target.value })}
+                onChange={(event) =>
+                  setCoordonnees({ ...coordonnees, telephone: event.target.value })
+                }
                 className="mt-2 w-full rounded-md border border-olive-200 px-3 py-3 text-sm font-normal normal-case tracking-normal focus:outline-none focus:ring-1 focus:ring-gold-500"
               />
             </label>
+
             <fieldset>
               <legend className="text-xs font-semibold uppercase tracking-[0.12em] text-olive-700">
                 Choisissez votre formule
               </legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-3">
                 {FORMULES.map((formula) => {
-                  const price = formation?.prix == null ? null : Number(formation.prix) + formula.supplement;
+                  const price =
+                    formation?.prix == null
+                      ? null
+                      : Number(formation.prix) + formula.supplement;
                   const selected = selectedFormula === formula.value;
 
                   return (
                     <label
                       key={formula.value}
-                      className={`cursor-pointer border p-4 ${selected ? "border-olive-700 bg-olive-50" : "border-olive-200 bg-white"}`}
+                      className={`cursor-pointer border p-4 ${
+                        selected ? "border-olive-700 bg-olive-50" : "border-olive-200 bg-white"
+                      }`}
                     >
                       <input
                         type="radio"
@@ -255,9 +297,13 @@ export default function FormationInscriptionPage() {
                         onChange={() => setSelectedFormula(formula.value)}
                         className="mr-2 accent-[#536044]"
                       />
-                      <span className="text-sm font-semibold text-olive-800">{formula.label}</span>
+                      <span className="text-sm font-semibold text-olive-800">
+                        {formula.label}
+                      </span>
                       <span className="mt-2 block text-xs text-ink/60">
-                        {formula.supplement === 0 ? "Tarif de base" : `+ ${formula.supplement} DT`}
+                        {formula.supplement === 0
+                          ? "Tarif de base"
+                          : `+ ${formula.supplement} DT`}
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-olive-700">
                         {price == null ? "—" : `${price} DT`}
@@ -267,9 +313,11 @@ export default function FormationInscriptionPage() {
                 })}
               </div>
             </fieldset>
+
             <p className="border-y border-olive-200 py-4 text-sm font-semibold text-olive-800">
               Total à payer : {selectedPrice == null ? "—" : `${selectedPrice} DT`}
             </p>
+
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button

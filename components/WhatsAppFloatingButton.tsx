@@ -4,7 +4,7 @@
 import { CSSProperties } from "react";
 
 
-const PHONE = "21623163109"; // remplace par le vrai numéro Tunisie, format international sans le +
+const PHONE = "21620146674"; // remplace par le vrai numéro Tunisie, format international sans le +
 
 
 function WhatsAppIcon() {

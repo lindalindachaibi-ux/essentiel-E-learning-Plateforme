@@ -28,13 +28,24 @@ type Module = {
 export default async function FormationDetailPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  // Next.js récent : params est une Promise, il faut l'attendre
+  const { slug: rawSlug } = await params;
+
+  // Le slug peut arriver encodé (R%C3%A9flexologie, Nutrition-%26-Sport)
+  let slug = rawSlug;
+  try {
+    slug = decodeURIComponent(rawSlug).normalize("NFC");
+  } catch {
+    slug = rawSlug;
+  }
+
   const supabase = await createClient();
   const { data: formation } = await supabase
     .from("formations")
     .select("id, titre, slug, description, prix, image_url, mode")
-    .eq("slug", params.slug)
+    .eq("slug", slug)
     .eq("is_published", true)
     .single();
 
@@ -68,7 +79,10 @@ export default async function FormationDetailPage({
               <span>{formation.mode || "En ligne"}</span>
               <span>{formation.prix} DT</span>
             </div>
-            <Link href={`/formations/${formation.slug}/inscription`} className="mt-8 inline-flex bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors hover:bg-gold-600">
+            <Link
+              href={`/formations/${encodeURIComponent(formation.slug)}/inscription`}
+              className="mt-8 inline-flex bg-olive-700 px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors hover:bg-gold-600"
+            >
               S&apos;inscrire à la formation <span className="ml-3 text-base">→</span>
             </Link>
           </div>

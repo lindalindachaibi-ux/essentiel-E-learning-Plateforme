@@ -19,6 +19,26 @@ create table if not exists public.certificats (
   created_at timestamptz not null default now()
 );
 
+alter table public.certificats
+  add column if not exists email_sent_at timestamptz;
+
+create or replace function public.mark_certificate_email_sent(p_certificate_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.certificats
+  set email_sent_at = now()
+  where id = p_certificate_id
+    and user_id = auth.uid();
+end;
+$$;
+
+revoke all on function public.mark_certificate_email_sent(uuid) from public, anon;
+grant execute on function public.mark_certificate_email_sent(uuid) to authenticated;
+
 alter table public.certificats enable row level security;
 
 drop policy if exists "eleve lit ses certificats" on public.certificats;

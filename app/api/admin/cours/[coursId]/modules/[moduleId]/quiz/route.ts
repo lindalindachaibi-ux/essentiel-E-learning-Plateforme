@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../../../../../../lib/supabase/server";
 
-type RouteContext = { params: { coursId: string; moduleId: string } };
+type RouteContext = { params: Promise<{ coursId: string; moduleId: string }> };
 
 export async function POST(request: Request, { params }: RouteContext) {
+  const { coursId, moduleId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Session expirée. Reconnectez-vous." }, { status: 401 });
@@ -89,8 +90,8 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
 
   const { error } = await supabase.rpc("admin_save_module_quiz", {
-    p_cours_id: params.coursId,
-    p_module_id: params.moduleId,
+    p_cours_id: coursId,
+    p_module_id: moduleId,
     p_quiz: quiz,
   });
   if (error) {
@@ -110,7 +111,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       exercice_consigne: instruction,
       exercice_items: statements,
     })
-    .eq("module_id", params.moduleId);
+    .eq("module_id", moduleId);
   if (exerciseError) {
     return NextResponse.json({ error: "Le quiz est enregistré, mais l’exercice n’a pas pu être sauvegardé. Vérifiez que les migrations de l’exercice ont été appliquées." }, { status: 500 });
   }
@@ -119,13 +120,14 @@ export async function POST(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
+  const { coursId, moduleId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Session expirée. Reconnectez-vous." }, { status: 401 });
 
   const { error } = await supabase.rpc("admin_delete_module_quiz", {
-    p_cours_id: params.coursId,
-    p_module_id: params.moduleId,
+    p_cours_id: coursId,
+    p_module_id: moduleId,
   });
   if (error) {
     const forbidden = error.message.toLowerCase().includes("permission") || error.message.toLowerCase().includes("autoris");

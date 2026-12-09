@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
@@ -104,7 +104,14 @@ export default function FormationsManager({
   const [editorOpen, setEditorOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const editorRef = useRef<HTMLFormElement>(null);
   const supabase = createClient();
+
+  useEffect(() => {
+    if (editorOpen) {
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [editorOpen]);
 
   function openNewFormation() {
     setEditingId(null);
@@ -242,7 +249,7 @@ export default function FormationsManager({
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {editorOpen && (
-        <form onSubmit={saveFormation} className="mb-6 rounded-xl border border-olive-200 bg-white p-5 shadow-sm md:p-7">
+        <form ref={editorRef} onSubmit={saveFormation} className="mb-6 scroll-mt-6 rounded-xl border border-olive-200 bg-white p-5 shadow-sm md:p-7">
           <div className="flex items-start justify-between gap-4 border-b border-olive-100 pb-4">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Édition du catalogue</p>
@@ -294,7 +301,7 @@ export default function FormationsManager({
                 onChange={(url) => updateDraft("image_url", url)}
               />
             </div>
-
+git push origin main
             <label className="flex items-center gap-3 self-end border border-olive-100 px-3 py-3 text-sm text-olive-800 md:col-span-2">
               <input type="checkbox" checked={draft.is_published} onChange={(event) => updateDraft("is_published", event.target.checked)} className="h-4 w-4 accent-[#536044]" />
               Publier cette formation dans le catalogue
