@@ -468,6 +468,7 @@ export default async function HomePage() {
              { src: "/logos/Essenti'elle_logo.jpg", alt: "Essenti'Elle Formation Bien-être France", caption: "Essenti'Elle Formation Bien-être  · France" },
             { src: "/logos/Écusson_protection_civile,_Tunisie.svg.webp", alt: "Écusson protection civile", caption: "Protection civile Tunisie" },
             { src: "/logos/oasis-bien-etre.webp", alt: "Oasis du Bien-être", caption: "Oasis du Bien-être" },
+             { src: "/logos/Logo-soins.jpeg", alt: "Essenti'elle soins", caption: "Essenti'elle soins" },
           ].map((l) => (
             <div className="marquee-item" key={l.alt}>
   {/* eslint-disable-next-line @next/next/no-img-element */}
