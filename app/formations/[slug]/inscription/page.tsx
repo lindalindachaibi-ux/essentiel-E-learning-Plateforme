@@ -29,6 +29,27 @@ const FORMULES = [
 
 type FormulaChoice = (typeof FORMULES)[number]["value"];
 
+const REFLEXOLOGIE_ID = "bfcdaf2c-72ea-429e-8862-c4b30c129287";
+
+// Exceptions de supplément par formation
+const SUPPLEMENTS_PAR_FORMATION: Record<
+  string,
+  Partial<Record<FormulaChoice, number>>
+> = {
+  [REFLEXOLOGIE_ID]: { formule_3: 1790 },
+};
+
+function getSupplement(
+  formationId: string | undefined,
+  formule: FormulaChoice
+): number {
+  const defaut = FORMULES.find((f) => f.value === formule)?.supplement ?? 0;
+  const exception = formationId
+    ? SUPPLEMENTS_PAR_FORMATION[formationId]?.[formule]
+    : undefined;
+  return exception ?? defaut;
+}
+
 export default function FormationInscriptionPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
@@ -55,8 +76,7 @@ export default function FormationInscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const selectedSupplement =
-    FORMULES.find((formula) => formula.value === selectedFormula)?.supplement ?? 0;
+  const selectedSupplement = getSupplement(formation?.id, selectedFormula);
   const selectedPrice =
     formation?.prix == null ? null : Number(formation.prix) + selectedSupplement;
 
@@ -183,8 +203,8 @@ export default function FormationInscriptionPage() {
       }),
     }).catch((e) => console.warn("[n8n]", e));
 
-   router.push(`/eleve/formations/${encodeURIComponent(slug)}/paiement`);
-router.refresh();
+    router.push(`/eleve/formations/${encodeURIComponent(slug)}/paiement`);
+    router.refresh();
   }
 
   if (loading) {
@@ -276,10 +296,11 @@ router.refresh();
               </legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-3">
                 {FORMULES.map((formula) => {
+                  const supplement = getSupplement(formation?.id, formula.value);
                   const price =
                     formation?.prix == null
                       ? null
-                      : Number(formation.prix) + formula.supplement;
+                      : Number(formation.prix) + supplement;
                   const selected = selectedFormula === formula.value;
 
                   return (
@@ -301,9 +322,7 @@ router.refresh();
                         {formula.label}
                       </span>
                       <span className="mt-2 block text-xs text-ink/60">
-                        {formula.supplement === 0
-                          ? "Tarif de base"
-                          : `+ ${formula.supplement} DT`}
+                        {supplement === 0 ? "Tarif de base" : `+ ${supplement} DT`}
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-olive-700">
                         {price == null ? "—" : `${price} DT`}
