@@ -41,14 +41,15 @@ type CourseModule = {
 export default async function FormateurFormationContentPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id: formationId } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?next=/admin/formations/${params.id}`);
+  if (!user) redirect(`/login?next=/admin/formations/${formationId}`);
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin" && profile?.role !== "formateur") redirect("/attente-acces");
@@ -56,7 +57,7 @@ export default async function FormateurFormationContentPage({
   let formationQuery = supabase
     .from("formations")
     .select("id, titre")
-    .eq("id", params.id);
+    .eq("id", formationId);
   if (profile.role !== "admin") formationQuery = formationQuery.eq("formateur_id", user.id);
   const { data: formation } = await formationQuery.single();
 
