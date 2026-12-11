@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-const WHATSAPP_NUMBER = "21623163109";
+const WHATSAPP_NUMBER = "21620146674";
 
 export default async function FormationPaiementPage({
 	params,
