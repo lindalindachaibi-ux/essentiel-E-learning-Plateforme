@@ -1,4 +1,5 @@
 import { createClient } from "../lib/supabase/server";
+import Image from "next/image";
 import HomeImageCarousel, { type CarouselImage } from "../components/HomeImageCarousel";
 
 const featuredFormationOrder = new Map([
@@ -147,8 +148,22 @@ export default async function HomePage() {
       {/* ───────── Header ───────── */}
       <header className="sticky top-0 z-40 border-b border-olive-200/70 bg-[#fffdf8]/90 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8" aria-label="Navigation principale">
-          <a href="/" className={`font-serif text-3xl font-semibold tracking-tight text-olive-700 ${focus}`}>
-            Essenti<span className="text-gold-600">&apos;</span>Elle
+          <a href="/" className={`flex min-w-0 items-center gap-2 text-olive-700 ${focus}`}>
+            <Image
+              src="/logos/Logo%20tunsie%20formation.jpeg"
+              alt="Logo Essenti’Elle Formation Internationale et Développement des Compétences"
+              width={860}
+              height={860}
+              className="h-11 w-11 shrink-0 rounded-full object-contain sm:h-14 sm:w-14"
+            />
+            <span className="min-w-0">
+              <span className="block font-serif text-lg font-semibold tracking-tight sm:text-2xl">
+                Essenti<span className="text-gold-600">&apos;</span>Elle
+              </span>
+              <span className="block max-w-[190px] text-[9px] font-medium leading-tight text-olive-700 sm:max-w-none sm:text-[10px]">
+                Formation Internationale et Développement des Compétences
+              </span>
+            </span>
           </a>
           <div className="hidden items-center gap-9 text-sm font-medium text-olive-800 md:flex">
             <a href="#parcours" className="hover:text-gold-600">Comment ça marche</a>
