@@ -210,7 +210,7 @@ export default function FormationInscriptionPage() {
   if (loading) {
     return (
       <main className="min-h-screen bg-beige-100 p-8 text-sm text-ink/60">
-        Chargement...
+        Chargement attendez...
       </main>
     );
   }
