@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/client";
 
 const N8N_WEBHOOK_URL =
-  "https://nawres1-n8n.hf.space/webhook/inscription-en-ligne-plateforme";
+  "https://automation123tn-n8n.hf.space/webhook/inscription-en-ligne-plateforme";
 
 type Formation = {
   id: string;
