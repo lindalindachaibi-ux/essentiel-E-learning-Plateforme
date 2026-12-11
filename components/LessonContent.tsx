@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { parseLessonContent } from "../lib/lesson-content";
 
 const colorClasses = {
   red: "text-red-700",
@@ -28,7 +29,8 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
 }
 
 export default function LessonContent({ content, className = "" }: { content: string; className?: string }) {
-  const lines = content.split("\n");
+  const { text, table } = parseLessonContent(content);
+  const lines = text.split("\n");
   const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let listType: "ul" | "ol" | null = null;
@@ -71,5 +73,35 @@ export default function LessonContent({ content, className = "" }: { content: st
   flushList();
   flushParagraph();
 
-  return <div className={`lesson-content space-y-5 [&_strong]:font-semibold [&_strong]:text-olive-deep [&_em]:text-olive ${className}`}>{blocks}</div>;
+  return (
+    <div className={`lesson-content space-y-5 [&_strong]:font-semibold [&_strong]:text-olive-deep [&_em]:text-olive ${className}`}>
+      {blocks}
+      {table && (
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-full min-w-[360px] border-collapse border border-olive-300 text-left text-sm">
+            <thead className="bg-olive-100 text-olive-900">
+              <tr>
+                {table.headers.map((header, index) => (
+                  <th key={index} scope="col" className="border border-olive-300 px-3 py-2 font-semibold">
+                    {header || `Colonne ${index + 1}`}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className={rowIndex % 2 === 0 ? "bg-white" : "bg-olive-50"}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex} className="border border-olive-200 px-3 py-2 align-top">
+                      {cell || <span aria-label="Cellule vide">&nbsp;</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }

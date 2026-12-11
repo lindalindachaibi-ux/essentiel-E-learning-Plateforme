@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../../../lib/supabase/client";
 import AssetUploadField from "../../AssetUploadField";
 import LessonContentEditor from "../../../../components/LessonContentEditor";
+import { parseLessonContent, serializeLessonContent, type LessonTable } from "../../../../lib/lesson-content";
 
 type Lesson = {
   id: string;
@@ -54,6 +55,7 @@ type LessonDraft = {
   titre: string;
   description: string;
   contenu: string;
+  tableau: LessonTable | null;
   image_url: string;
   video_url: string;
   audio_url: string;
@@ -67,6 +69,7 @@ const EMPTY_LESSON: LessonDraft = {
   titre: "",
   description: "",
   contenu: "",
+  tableau: null,
   image_url: "",
   video_url: "",
   audio_url: "",
@@ -205,6 +208,7 @@ export default function ContentManager({
   }
 
   function openLesson(chapter: Chapter, lesson?: Lesson) {
+    const lessonContent = parseLessonContent(lesson?.contenu ?? "");
     setLessonEditor({
       chapterId: chapter.id,
       lessonId: lesson?.id ?? null,
@@ -212,7 +216,8 @@ export default function ContentManager({
         ? {
             titre: lesson.titre,
             description: lesson.description ?? "",
-            contenu: lesson.contenu ?? "",
+            contenu: lessonContent.text,
+            tableau: lessonContent.table,
             image_url: lesson.image_url ?? "",
             video_url: lesson.video_url ?? "",
             audio_url: lesson.audio_url ?? "",
@@ -247,7 +252,7 @@ export default function ContentManager({
     const values = {
       titre: lessonEditor.draft.titre.trim(),
       description: lessonEditor.draft.description.trim() || null,
-      contenu: lessonEditor.draft.contenu.trim() || null,
+      contenu: serializeLessonContent(lessonEditor.draft.contenu, lessonEditor.draft.tableau) || null,
       image_url: lessonEditor.draft.image_url || null,
       video_url: lessonEditor.draft.video_url.trim() || null,
       audio_url: lessonEditor.draft.audio_url.trim() || null,
@@ -424,7 +429,12 @@ export default function ContentManager({
                       <div className="mt-4 grid gap-4 md:grid-cols-2">
                         <label className={labelClass}>Titre<input required value={lessonEditor.draft.titre} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, titre: event.target.value } })} className={inputClass} /></label>
                         <label className={labelClass}>Description<input value={lessonEditor.draft.description} onChange={(event) => setLessonEditor({ ...lessonEditor, draft: { ...lessonEditor.draft, description: event.target.value } })} className={inputClass} /></label>
-                        <LessonContentEditor value={lessonEditor.draft.contenu} onChange={(contenu) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, contenu } } : current)} />
+                        <LessonContentEditor
+                          value={lessonEditor.draft.contenu}
+                          onChange={(contenu) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, contenu } } : current)}
+                          table={lessonEditor.draft.tableau}
+                          onTableChange={(tableau) => setLessonEditor((current) => current ? { ...current, draft: { ...current.draft, tableau } } : current)}
+                        />
 
                         <div className="md:col-span-2">
                           <AssetUploadField

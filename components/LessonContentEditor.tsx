@@ -2,11 +2,63 @@
 
 import { useRef } from "react";
 import LessonContent from "./LessonContent";
+import { serializeLessonContent, type LessonTable } from "../lib/lesson-content";
 
 const toolbarButtonClass = "border border-olive-200 bg-white px-3 py-2 text-sm font-semibold text-olive-800 hover:border-gold-500 hover:bg-gold-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-olive-700";
 
-export default function LessonContentEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export default function LessonContentEditor({
+  value,
+  onChange,
+  table,
+  onTableChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  table: LessonTable | null;
+  onTableChange: (table: LessonTable | null) => void;
+}) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  function updateHeader(index: number, value: string) {
+    if (!table) return;
+    const headers = [...table.headers];
+    headers[index] = value;
+    onTableChange({ ...table, headers });
+  }
+
+  function updateCell(rowIndex: number, cellIndex: number, value: string) {
+    if (!table) return;
+    const rows = table.rows.map((row, index) =>
+      index === rowIndex ? row.map((cell, column) => column === cellIndex ? value : cell) : row
+    );
+    onTableChange({ ...table, rows });
+  }
+
+  function addRow() {
+    if (!table) return;
+    onTableChange({ ...table, rows: [...table.rows, table.headers.map(() => "")] });
+  }
+
+  function removeRow() {
+    if (!table || table.rows.length <= 1) return;
+    onTableChange({ ...table, rows: table.rows.slice(0, -1) });
+  }
+
+  function addColumn() {
+    if (!table) return;
+    onTableChange({
+      headers: [...table.headers, `Colonne ${table.headers.length + 1}`],
+      rows: table.rows.map((row) => [...row, ""]),
+    });
+  }
+
+  function removeColumn() {
+    if (!table || table.headers.length <= 1) return;
+    onTableChange({
+      headers: table.headers.slice(0, -1),
+      rows: table.rows.map((row) => row.slice(0, -1)),
+    });
+  }
 
   function wrapSelection(before: string, after: string) {
     const textarea = textareaRef.current;
@@ -65,11 +117,65 @@ export default function LessonContentEditor({ value, onChange }: { value: string
             <span className={`h-3 w-3 rounded-full ${swatch}`} aria-hidden="true" />{label}
           </button>
         ))}
+        <button
+          type="button"
+          className={toolbarButtonClass}
+          onClick={() => onTableChange(table ? null : { headers: ["Colonne 1", "Colonne 2"], rows: [["", ""]] })}
+        >
+          {table ? "Supprimer le tableau" : "+ Ajouter un tableau"}
+        </button>
       </div>
       <textarea ref={textareaRef} rows={7} value={value} onChange={(event) => onChange(event.target.value)} className="mt-0 w-full border border-t-0 border-olive-200 bg-white px-3 py-2.5 text-sm leading-7 text-ink outline-none focus:border-olive-500" />
+      {table && (
+        <section className="mt-4 border border-olive-200 bg-white p-4" aria-label="Modifier le tableau de la leçon">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={toolbarButtonClass} onClick={addRow}>+ Ajouter une ligne</button>
+            <button type="button" className={toolbarButtonClass} onClick={removeRow} disabled={table.rows.length <= 1}>− Retirer la dernière ligne</button>
+            <button type="button" className={toolbarButtonClass} onClick={addColumn}>+ Ajouter une colonne</button>
+            <button type="button" className={toolbarButtonClass} onClick={removeColumn} disabled={table.headers.length <= 1}>− Retirer la dernière colonne</button>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+              <thead>
+                <tr>
+                  {table.headers.map((header, index) => (
+                    <th key={index} className="border border-olive-200 bg-olive-50 p-2">
+                      <label className="block text-[10px] font-semibold uppercase text-olive-700">
+                        En-tête {index + 1}
+                        <input
+                          value={header}
+                          onChange={(event) => updateHeader(index, event.target.value)}
+                          aria-label={`En-tête de la colonne ${index + 1}`}
+                          className="mt-1 w-full border border-olive-200 bg-white px-2 py-1.5 text-sm font-normal normal-case text-ink"
+                        />
+                      </label>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {table.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>
+                    {row.map((cell, cellIndex) => (
+                      <td key={cellIndex} className="border border-olive-200 p-2">
+                        <input
+                          value={cell}
+                          onChange={(event) => updateCell(rowIndex, cellIndex, event.target.value)}
+                          aria-label={`Ligne ${rowIndex + 1}, colonne ${cellIndex + 1}`}
+                          className="w-full min-w-32 border border-olive-100 px-2 py-1.5 text-sm text-ink"
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <div className="mt-3 border-l-2 border-gold-500 bg-white px-4 py-3">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-olive-700">Aperçu</p>
-        {value.trim() ? <LessonContent content={value} className="max-w-3xl text-sm leading-7 text-ink/75" /> : <p className="text-sm text-ink/45">Le contenu mis en forme apparaîtra ici.</p>}
+        {value.trim() || table ? <LessonContent content={serializeLessonContent(value, table)} className="max-w-3xl text-sm leading-7 text-ink/75" /> : <p className="text-sm text-ink/45">Le contenu mis en forme apparaîtra ici.</p>}
       </div>
     </div>
   );
